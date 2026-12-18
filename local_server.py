@@ -32,7 +32,8 @@ def serve(adapter, device="mps", precision="bfloat16", merge=True):
             if self.path != "/v1/completions":
                 return self.send_error(404)
             data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            if data["temperature"] != 0 or not 1 <= data["max_tokens"] <= 26:
+            if (data["temperature"] != 0 or not 1 <= data["max_tokens"] <= 26
+                    or data["repetition_penalty"] != 1 or data["add_special_tokens"]):
                 return self.send_error(400)
             ids = tok(data["prompt"], return_tensors="pt", add_special_tokens=False).input_ids.to(device)
             n = ids.shape[1]

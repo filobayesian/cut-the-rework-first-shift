@@ -13,6 +13,24 @@ from evaluate import usage
 from local_server import serve
 
 
+def check_fields(t, card):
+    """Validate the input contract without predicting or checking eligibility."""
+    ids = {p["person_id"] for p in t["roster"]}
+    if len(ids) != len(t["roster"]):
+        raise ValueError("Duplicate person ID")
+    req = t["request"]
+    if not 1 <= req["headcount"] <= 26:
+        raise ValueError("Headcount outside supported range")
+    if req["role"] not in {r["name"] for r in card["roles"]}:
+        raise ValueError("Request names an unknown role")
+    maya = t.get("maya") or {}
+    if not {"people", "approver"} <= maya.keys() or not ids <= maya["people"].keys():
+        raise ValueError("Incomplete Maya context")
+    for pid in ids:
+        if not {"confirmed_hours", "andon_open", "task_fit", "consult"} <= maya["people"][pid].keys():
+            raise ValueError("Incomplete person context")
+
+
 def preflight(tasks, cards, history):
     ids = {t["task_id"] for t in tasks}
     if len(ids) != len(tasks) or not tasks:
@@ -20,15 +38,17 @@ def preflight(tasks, cards, history):
     if {t["desk_id"] for t in tasks} != set(cards) or set(cards) != set(history):
         raise ValueError("Inconsistent sets of desks")
     for d, rows in history.items():
-        if not rows or not all("answer" in h and h["task_id"] not in ids for h in rows):
-            raise ValueError(f"Missing or overlapping history for {d}")
+        if not rows:
+            raise ValueError(f"Empty history for {d}")
+        for h in rows:
+            if h["desk_id"] != d or not h.get("answer") or h["task_id"] in ids:
+                raise ValueError(f"Missing or overlapping history for {d}")
+            ids.add(h["task_id"])
+            check_fields(h, cards[d])
     for t in tasks:
-        if t.get("answer") is not None or "maya" not in t:
-            raise ValueError("Expected unlabelled tasks with full Maya context")
-        if len({p["person_id"] for p in t["roster"]}) != len(t["roster"]):
-            raise ValueError("Duplicate person ID")
-        if not 1 <= t["request"]["headcount"] <= 26:
-            raise ValueError("Headcount outside supported range")
+        if t.get("answer") is not None:
+            raise ValueError("Expected unlabelled tasks")
+        check_fields(t, cards[t["desk_id"]])
 
 
 def validate(t, card, plan):
@@ -53,6 +73,8 @@ def validate(t, card, plan):
 def export(tasks, cards, history, output, state, *, drafter=draft):
     """Reserve one pass before the first request, journalling each finished row."""
     preflight(tasks, cards, history)
+    if not output.parent.is_dir():
+        raise FileNotFoundError(output.parent)
     if output.exists():
         raise FileExistsError(f"Output already exists at {output}")
     state.mkdir(parents=True, exist_ok=False)

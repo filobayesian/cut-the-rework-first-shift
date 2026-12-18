@@ -1,15 +1,19 @@
 """Offline checks with kit fixtures. Does not access hidden inputs or load model weights."""
+from copy import deepcopy
+from datetime import datetime, timedelta
 from itertools import combinations
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from accounting import ROOT
+from audit import audit_export
 from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
-from drafter import draft
+from drafter import complete, draft
 from features import encode, history_counts
 from predict import export, preflight, validate
 
@@ -21,6 +25,20 @@ class TestEntry(unittest.TestCase):
         cls.tasks = [view(t) for t in tasks]
         cls.multi = next(t for t in cls.tasks if t["request"]["headcount"] == 2
                          and len(shortlist(t, cls.cards[t["desk_id"]])[1]) >= 5)
+
+    def test_server_contract(self):
+        with patch.dict(os.environ, CTR_BASE_URL="http://localhost:8010/v1/", CTR_MODEL="entry"), \
+                patch("urllib.request.urlopen") as send:
+            reply = {"choices": [{"text": " A B"}], "usage": {"total_tokens": 23}}
+            send.return_value.__enter__.return_value.read.return_value = json.dumps(reply).encode()
+            self.assertEqual(complete("0 A B\n>", 2), (["A", "B"], reply["usage"]))
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, "http://localhost:8010/v1/completions")
+            self.assertEqual(json.loads(request.data), {
+                "model": "entry", "prompt": "0 A B\n>", "max_tokens": 2,
+                "temperature": 0, "echo": False, "add_special_tokens": False,
+                "repetition_penalty": 1.0,
+            })
 
     def test_model_controls_the_people(self):
         t = self.multi
@@ -56,6 +74,57 @@ class TestEntry(unittest.TestCase):
                 self.assertEqual(draft(t, card, [], []), dict(assigned=[], escalate=True,
                                  approver=card["escalation_owner"]))
 
+    def test_single_vacancy_boundaries(self):
+        # Narrow a train roster to one person. A gate failure must escalate.
+        original = self.multi
+        card = self.cards[original["desk_id"]]
+        one = deepcopy(original)
+        person = shortlist(one, card)[1][0]
+        one["roster"] = [person]
+        req = one["request"]
+        req["headcount"] = 1
+        role = next(r for r in card["roles"] if r["name"] == req["role"])
+        subject = person["person_id"]
+        info = one["maya"]["people"][subject]
+        info["confirmed_hours"] = card["rules"]["max_hours_per_week"] - req["shift_hours"]
+        when = datetime.fromisoformat(req["shift_start"])
+        end = when - timedelta(hours=card["rules"]["min_rest_hours_between_shifts"])
+        person["last_shift_end"] = end.isoformat()
+        cert = role["certs"][0]
+        person["certificates"][cert] = when.date().isoformat()
+        with patch("drafter.complete", return_value=(["A"], {})) as model:
+            self.assertEqual(draft(one, card, [], [])["assigned"], [subject])
+            for field, value in [
+                ("on_leave", True), ("deployable", False),
+                ("last_shift_end", (end + timedelta(minutes=1)).isoformat()),
+                ("certificates", dict(person["certificates"], **{
+                    cert: (when.date() - timedelta(days=1)).isoformat()})),
+            ]:
+                modified = dict(one, roster=[dict(person, **{field: value})])
+                self.assertTrue(draft(modified, card, [], [])["escalate"], field)
+            for field, value in [("andon_open", True), ("confirmed_hours", info["confirmed_hours"]+1)]:
+                modified = deepcopy(one)
+                modified["maya"]["people"][subject][field] = value
+                self.assertTrue(draft(modified, card, [], [])["escalate"], field)
+            self.assertEqual(model.call_count, 1)
+
+    def test_sign_off_follows_actual_model_choice(self):
+        t = deepcopy(self.multi)
+        card = self.cards[t["desk_id"]]
+        people = shortlist(t, card)[1]
+        _, alias = encode(t, people, [0]*5)
+        cheapest = sorted(people, key=lambda p: p["hourly_rate"])[:2]
+        reply = [alias[p["person_id"]] for p in cheapest]
+        for p in cheapest:
+            t["maya"]["people"][p["person_id"]]["consult"] = False
+        with patch("drafter.complete", return_value=(reply, {})):
+            self.assertEqual(draft(t, card, [], [])["approver"], "team_lead")
+            t["maya"]["people"][cheapest[0]["person_id"]]["consult"] = True
+            self.assertEqual(draft(t, card, [], [])["approver"], "desk_manager")
+            t["maya"]["people"][cheapest[0]["person_id"]]["consult"] = False
+            t["maya"]["approver"]["team_lead_max_headcount"] = 1
+            self.assertEqual(draft(t, card, [], [])["approver"], "desk_manager")
+
     def test_policy_invariants_for_all_train_tasks(self):
         # Try malformed and varying model outputs against every roster.
         with patch("drafter.complete", side_effect=lambda _, k: (list("CBA"[:k]), {})):
@@ -72,16 +141,40 @@ class TestEntry(unittest.TestCase):
             preflight(tasks * 2, cards, hist)
         with self.assertRaises(ValueError):
             preflight([dict(tasks[0], answer={})], cards, hist)
+        with self.assertRaises(ValueError):
+            preflight([view(tasks[0], "on")], cards, hist)
+        with self.assertRaises(ValueError):
+            preflight(tasks, cards, {d: hist[d] + hist[d]})
         with tempfile.TemporaryDirectory() as folder:
             state = Path(folder) / "state"
             out = Path(folder) / "plans.jsonl"
             with patch("drafter.complete", return_value=(["B", "A"], {})) as model:
                 export(tasks, cards, hist, out, state)
                 self.assertEqual(set(json.loads(out.read_text())), {"task_id","assigned","approver","escalate"})
+                with patch("audit.load_split", return_value=(tasks, cards, hist)):
+                    self.assertEqual(audit_export(Path(folder), out)["validated_plans"], 1)
+                    bad = Path(folder) / "duplicate.jsonl"
+                    bad.write_text(out.read_text() * 2)
+                    with self.assertRaises(ValueError):
+                        audit_export(Path(folder), bad)
                 with self.assertRaises(FileExistsError):
                     export(tasks, cards, hist, out, state)
                 with self.assertRaises(FileExistsError):
                     export(tasks, cards, hist, out.with_suffix(".other"), state)
+                self.assertEqual(model.call_count, 1)
+
+    def test_failed_export_reserves_the_pass(self):
+        d = self.multi["desk_id"]
+        dataset = ([self.multi], {d: self.cards[d]}, {d: self.history[d]})
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / "state"
+            out = Path(folder) / "plans.jsonl"
+            with patch("drafter.complete", side_effect=TimeoutError) as model:
+                with self.assertRaises(TimeoutError):
+                    export(*dataset, out, state)
+                self.assertFalse(out.exists())
+                with self.assertRaises(FileExistsError):
+                    export(*dataset, out, state)
                 self.assertEqual(model.call_count, 1)
 
 

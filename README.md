@@ -6,6 +6,12 @@ First Shift uses a 3.4 MiB LoRA adapter to choose staff from Maya’s eligible r
 
 **240/240 first-pass approvals on dev**, up from 111/240 for Maya. The full run used 4,192 tokens across 194 model calls. Maya escalated the other 46 cases. These are local development results on synthetic data.
 
+| When the desk could choose | Requests | Maya approvals | First Shift approvals |
+| --- | ---: | ---: | ---: |
+| Several eligible teams | 164 | 35 | 164 |
+| Exactly one eligible team | 30 | 30 | 30 |
+| Escalation required | 46 | 46 | 46 |
+
 [One-page write-up](WRITEUP.md) · [Full run](runs/compact-full/summary.json) · [People only](runs/compact-on/summary.json) · [HR only](runs/compact-off/summary.json) · [Ablations](runs/checks.json) · [Compute](compute.json)
 
 ## Reproduce the benchmark
@@ -18,7 +24,10 @@ git -C kit checkout 5382a8fcbfef7a41fcedf3a62fc6e4aa560e31a6
 unzip -oq kit/kit.zip -d kit
 export PYTHONPATH="$PWD:$PWD/kit"
 python3 -m unittest -v
+python3 audit.py
 ```
+
+The audit checks the kit data against its manifest, recomputes all six summaries and counts first-pass approvals by request type. It uses the saved run rows without loading a model.
 
 On a CUDA host with vLLM, serve the included adapter in a separate terminal from the repository root. The base revision used locally was `7ae557604adf67be50417f59c2c2f167def9a775`.
 
@@ -27,7 +36,7 @@ vllm serve Qwen/Qwen2.5-0.5B-Instruct --enable-lora --lora-modules mine=./adapte
   --revision 7ae557604adf67be50417f59c2c2f167def9a775 --dtype half --max-model-len 4096
 ```
 
-Point the drafter at the server in the first terminal. The adapter must be selected by its served name. It uses the raw OpenAI-compatible `/v1/completions` route with greedy decoding and no chat template.
+Point the drafter at the server in the first terminal. Select the adapter by its served name. The drafter uses [vLLM's raw completions endpoint](https://docs.vllm.ai/en/latest/serving/online_serving/) with greedy decoding and no chat template. Pass through the [request parameters](https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/openai/completion/protocol.py) `repetition_penalty=1.0` and `add_special_tokens=false`. They keep the prompt identical to training and allow copying staff IDs without a penalty.
 
 ```sh
 export CTR_BASE_URL=http://127.0.0.1:8000/v1 CTR_MODEL=mine CTR_HISTORY=12
@@ -47,9 +56,10 @@ Put the organiser-provided `tasks_hidden.jsonl`, `desks_hidden.jsonl` and `histo
 ```sh
 python3 predict.py --inputs hidden
 python3 predict.py --inputs hidden --run-once --output .local/rerun.jsonl
+python3 audit.py --inputs hidden --output .local/rerun.jsonl
 ```
 
-The exporter reserves one pass, journals each result, checks eligibility and routing, and refuses to overwrite a previous export. No hidden labels or scoring are used. The entrant’s default output path is `predictions_hidden.jsonl`.
+The exporter reserves one pass, journals each result, checks eligibility and routing, and refuses to overwrite a previous export. The third command checks the saved results without invoking the model or grading them. The entrant’s default output path is `predictions_hidden.jsonl`.
 
 ## Local training and checks
 

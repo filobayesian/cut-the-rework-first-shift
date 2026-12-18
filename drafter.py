@@ -12,8 +12,11 @@ from features import encode, history_counts
 
 def complete(prompt, k):
     base = os.environ["CTR_BASE_URL"].rstrip("/")
+    # Match training exactly. Qwen's generation_config can otherwise penalise
+    # copying aliases from the prompt when served through vLLM.
     body = {"model": os.getenv("CTR_MODEL", "mine"), "prompt": prompt,
-            "max_tokens": k, "temperature": 0, "echo": False}
+            "max_tokens": k, "temperature": 0, "echo": False,
+            "repetition_penalty": 1.0, "add_special_tokens": False}
     headers = {"Content-Type": "application/json",
                "Authorization": "Bearer " + os.getenv("CTR_API_KEY", "none")}
     req = urllib.request.Request(base + "/completions", data=json.dumps(body).encode(), headers=headers)
