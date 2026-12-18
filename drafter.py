@@ -1,4 +1,5 @@
 """Train It entry. All model choices go through the organiser's endpoint."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,7 @@ import urllib.request
 from baselines.maya_llm import shortlist
 from ctr.score import required_approver
 
-from features import encode, history_counts
+from features import encode, observed_ranks
 
 
 def complete(prompt, k):
@@ -29,9 +30,9 @@ def draft(task, desk_card, desk_history, notes):
     escalation, people, maya_pick = shortlist(task, desk_card)
     if escalation:
         return escalation
-    depth = int(os.getenv("CTR_HISTORY", "12"))
-    evidence = history_counts(desk_history[:depth], desk_card)
-    prompt, alias = encode(task, people, evidence)
+    depth = max(0, min(12, int(os.getenv("CTR_HISTORY", "12"))))
+    past = observed_ranks(desk_history[:depth], desk_card)
+    prompt, alias = encode(task, people, past)
     k = task["request"]["headcount"]
     decoded, usage = complete(prompt, k)
     by_alias = {alias[p["person_id"]]: p for p in people}
@@ -41,5 +42,6 @@ def draft(task, desk_card, desk_history, notes):
     if path := os.getenv("CTR_USAGE_LOG"):
         with Path(path).open("a") as f:
             print(json.dumps(dict(task_id=task["task_id"], retry=bool(notes), fallback=not valid,
-                                  usage=usage)), file=f)
+                                  prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                                  reply=decoded, usage=usage)), file=f)
     return {"assigned": sorted(p["person_id"] for p in chosen), "approver": approver, "escalate": False}

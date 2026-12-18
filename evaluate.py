@@ -51,6 +51,11 @@ def main():
             out.mkdir(parents=True, exist_ok=True)
             for file in ("summary.json", "rows.jsonl"):
                 shutil.copyfile(src / file, out / file)
+            # Offline audit of every first-pass model decision without including the dataset.
+            with (out / "first_pass.jsonl").open("w") as audit:
+                for line in log.read_text().splitlines():
+                    if not json.loads(line)["retry"]:
+                        print(line, file=audit)
 
 
 if __name__ == "__main__":

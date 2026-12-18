@@ -1,0 +1,14 @@
+{
+  "train": {
+    "tasks": 1440,
+    "eligible_sets": 10996,
+    "invalid_replies": 4179,
+    "escalations": 271
+  },
+  "dev": {
+    "tasks": 240,
+    "eligible_sets": 1795,
+    "invalid_replies": 688,
+    "escalations": 46
+  }
+}

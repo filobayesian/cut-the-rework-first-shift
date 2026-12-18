@@ -1,0 +1,69 @@
+{
+  "split": "train",
+  "held_desks": [
+    "D001",
+    "D005",
+    "D010",
+    "D013",
+    "D021",
+    "D023",
+    "D033",
+    "D035"
+  ],
+  "checkpoint": "raw-ranks, epoch 4",
+  "adapter_sha256": "fcde3fc16128cf28953d568dbe3225c81e57c43d1bb798c08dd75244f2bda615",
+  "precision": "unmerged FP16 on Apple M4 Pro",
+  "metric": "Exact generated staff set, no fallback or escalations",
+  "variants": {
+    "full": "12 previous requests",
+    "renamed": "12, candidate aliases permuted",
+    "shuffled": "12, aliases, feature order and observations permuted",
+    "six": "first 6 requests",
+    "three": "first 3 requests",
+    "zero": "no previous requests"
+  },
+  "results": {
+    "zero": {
+      "cases": 256,
+      "correct": 117,
+      "invalid": 0,
+      "decisions": 214,
+      "correct_choice": 75
+    },
+    "three": {
+      "cases": 256,
+      "correct": 226,
+      "invalid": 1,
+      "decisions": 214,
+      "correct_choice": 184
+    },
+    "six": {
+      "cases": 256,
+      "correct": 252,
+      "invalid": 0,
+      "decisions": 214,
+      "correct_choice": 210
+    },
+    "full": {
+      "cases": 256,
+      "correct": 256,
+      "invalid": 0,
+      "decisions": 214,
+      "correct_choice": 214
+    },
+    "renamed": {
+      "cases": 256,
+      "correct": 256,
+      "invalid": 0,
+      "decisions": 214,
+      "correct_choice": 214
+    },
+    "shuffled": {
+      "cases": 256,
+      "correct": 256,
+      "invalid": 0,
+      "decisions": 214,
+      "correct_choice": 214
+    }
+  }
+}

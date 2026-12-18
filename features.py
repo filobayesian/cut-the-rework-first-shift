@@ -1,54 +1,56 @@
-"""Convert the permitted Maya view into anonymous column summaries."""
-from string import ascii_uppercase
+"""Show Qwen observed positions and the complete current shortlist on each attribute."""
+from datetime import datetime
+from string import ascii_lowercase, ascii_uppercase
 
 from baselines.maya_llm import shortlist
 from ctr.score import context_for
 
 
 def columns(task, eligible):
-    # Each column orders *everyone*. Stable sort retains Maya's fit order for ties.
+    """Transpose the columns in Maya's table. Retain its fit and ID order on ties."""
     def values(person):
         ctx = context_for(task, person)
-        # Earlier finish means more rest, since all start the same shift.
+        # A common shift starts for the entire roster. Earlier finish means more rest.
         return (ctx["confirmed_hours"], -person["grade"], person["hourly_rate"],
-                person["last_shift_end"], -ctx["task_fit"])
-    features = {p["person_id"]: values(p) for p in eligible}
-    return [sorted(features, key=lambda pid: features[pid][i]) for i in range(5)]
+                datetime.fromisoformat(person["last_shift_end"]), -ctx["task_fit"])
 
-
-def history_counts(history, card):
-    """How many decisions contradict each column's ranking? Keep all columns."""
-    counts = [0] * 5
-    for past in history:
-        approved = set(past["answer"]["assigned"])
-        if not approved or past["answer"]["escalate"]:
-            continue
-        escalation, people, _ = shortlist(past, card)
-        if escalation or len(people) <= len(approved):
-            continue
-        # Counts apply equally to all five features, including tied features.
-        for i, order in enumerate(columns(past, people)):
-            counts[i] += set(order[:len(approved)]) != approved
-    return counts
-
-
-def encode(task, people, counts, *, rng=None):
-    """Encode membership in each feature's first k ranks using person aliases.
-
-    No feature is chosen here. The model can emit any k of the eligible people.
-    During training both the aliases and row order are randomised.
-    """
-    ids = sorted(p["person_id"] for p in people)
-    if len(ids) > len(ascii_uppercase):
+    values_by_id = {p["person_id"]: values(p) for p in eligible}
+    if len(values_by_id) > len(ascii_uppercase):
         raise ValueError("More than 26 eligible people")
+    return [sorted(values_by_id, key=lambda pid: values_by_id[pid][i]) for i in range(5)]
+
+
+def observed_ranks(history, card):
+    """One lowercase letter per person who was approved. a = first, b = second, etc.
+
+    An escalated or forced decision cannot distinguish staff. In the HR-only arm
+    some approved people can also be absent from the visible shortlist.
+    """
+    past = []
+    for item in sorted(history, key=lambda h: h["task_id"]):
+        if item["answer"]["escalate"]:
+            continue
+        _, people, _ = shortlist(item, card)
+        approved = set(item["answer"]["assigned"])
+        if len(people) <= len(approved) or not approved <= {p["person_id"] for p in people}:
+            continue
+        past.append(tuple("".join(ascii_lowercase[i] for i, pid in enumerate(order)
+                                  if pid in approved) for order in columns(item, people)))
+    return past
+
+
+def encode(task, people, past, *, rng=None):
+    """No headcount is needed to build the prompt. All staff appear on every row."""
+    ids = sorted(p["person_id"] for p in people)
+    past = list(past)
     if rng is not None:
         rng.shuffle(ids)
+        rng.shuffle(past)
     alias = dict(zip(ids, ascii_uppercase))
-    k = task["request"]["headcount"]
     rows = []
-    for count, order in zip(counts, columns(task, people), strict=True):
-        members = sorted(alias[pid] for pid in order[:k])
-        rows.append(" ".join([str(min(count, 9)), *members]))
+    for i, order in enumerate(columns(task, people)):
+        observed = " ".join(item[i] for item in past)
+        rows.append(observed + " : " + " ".join(alias[pid] for pid in order))
     if rng is not None:
         rng.shuffle(rows)
     return "\n".join(rows) + "\n>", alias

@@ -14,7 +14,7 @@ from audit import audit_export
 from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
 from drafter import complete, draft
-from features import encode, history_counts
+from features import columns, encode, observed_ranks
 from predict import export, preflight, validate
 
 
@@ -45,14 +45,57 @@ class TestEntry(unittest.TestCase):
         card = self.cards[t["desk_id"]]
         hist = self.history[t["desk_id"]]
         _, people, _ = shortlist(t, card)
-        prompt, alias = encode(t, people, history_counts(hist, card))
-        rows = [set(row.split()[1:]) for row in prompt.splitlines()[:-1]]
-        # Even a pair appearing together in NONE of the five rows must go through.
+        prompt, alias = encode(t, people, observed_ranks(hist, card))
+        rows = [set(row.split(" : ")[1].split()[:2]) for row in prompt.splitlines()[:-1]]
+        # The model can pick any pair, even one outside the top two on every row.
         pair = next(pair for pair in combinations(alias, 2) if {alias[p] for p in pair} not in rows)
         with patch("drafter.complete", return_value=([alias[p] for p in pair], {})):
             result = draft(t, card, hist, [])
             self.assertEqual(result["assigned"], sorted(pair))
             validate(t, card, result)
+
+    def test_prompt_is_independent_of_headcount(self):
+        for task in self.tasks:
+            d = task["desk_id"]
+            _, people, _ = shortlist(task, self.cards[d])
+            if not people:
+                continue
+            past = observed_ranks(self.history[d], self.cards[d])
+            prompt, alias = encode(task, people, past)
+            for n in {1, len(people)}:
+                changed = dict(task, request=dict(task["request"], headcount=n))
+                self.assertEqual(encode(changed, people, past), (prompt, alias))
+            for row in prompt.splitlines()[:-1]:
+                self.assertCountEqual(row.split(" : ")[1].split(), alias.values())
+
+    def test_historical_ranks_are_observations(self):
+        for d, hist in self.history.items():
+            card = self.cards[d]
+            for item in hist:
+                past = observed_ranks([item], card)
+                _, people, _ = shortlist(item, card)
+                chosen = set(item["answer"]["assigned"])
+                if not chosen or len(people) <= len(chosen):
+                    self.assertEqual(past, [])
+                    continue
+                self.assertEqual(len(past), 1)
+                # Reconstruct the actual past choices independently from every field.
+                for s, order in zip(past[0], columns(item, people), strict=True):
+                    decoded = {order[ord(c) - ord("a")] for c in s}
+                    self.assertEqual(decoded, chosen)
+            self.assertEqual(observed_ranks(hist, card), observed_ranks(reversed(hist), card))
+
+    def test_no_desk_label_or_free_text_in_prompt(self):
+        t = self.multi
+        d = t["desk_id"]
+        people = shortlist(t, self.cards[d])[1]
+        past = observed_ranks(self.history[d], self.cards[d])
+        prompt, aliases = encode(t, people, past)
+        changed = dict(t, desk_id="OTHER", task_id="OTHER", request={})
+        self.assertEqual(encode(changed, people, past), (prompt, aliases))
+        self.assertNotIn(d, prompt)
+        self.assertNotIn(t["task_id"], prompt)
+        self.assertNotIn(t["request"]["role"], prompt)
 
     def test_invalid_output_falls_back(self):
         t = self.multi
@@ -112,7 +155,7 @@ class TestEntry(unittest.TestCase):
         t = deepcopy(self.multi)
         card = self.cards[t["desk_id"]]
         people = shortlist(t, card)[1]
-        _, alias = encode(t, people, [0]*5)
+        _, alias = encode(t, people, [])
         cheapest = sorted(people, key=lambda p: p["hourly_rate"])[:2]
         reply = [alias[p["person_id"]] for p in cheapest]
         for p in cheapest:
@@ -176,6 +219,31 @@ class TestEntry(unittest.TestCase):
                 with self.assertRaises(FileExistsError):
                     export(*dataset, out, state)
                 self.assertEqual(model.call_count, 1)
+
+    def test_preflight_finds_late_input_errors_without_spending_a_pass(self):
+        first = self.multi
+        d = first["desk_id"]
+        cards, hist = {d: self.cards[d]}, {d: self.history[d]}
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / "state"
+            out = Path(folder) / "plans.jsonl"
+            for field in ("date", "rate", "approver", "count"):
+                last = deepcopy(first)
+                last["task_id"] += "-last"
+                if field == "date":
+                    last["roster"][0]["last_shift_end"] = "unknown"
+                elif field == "rate":
+                    del last["roster"][0]["hourly_rate"]
+                elif field == "approver":
+                    del last["maya"]["approver"]["team_lead_out_of_hours"]
+                else:
+                    last["request"]["headcount"] = 2.5
+                with patch("drafter.complete", side_effect=AssertionError("early call")) as model:
+                    with self.assertRaises(ValueError):
+                        export([first, last], cards, hist, out, state)
+                self.assertFalse(state.exists())
+                self.assertFalse(out.exists())
+                model.assert_not_called()
 
 
 if __name__ == "__main__":

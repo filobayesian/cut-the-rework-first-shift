@@ -4,10 +4,11 @@
   "params_b": 0.494032768,
   "adapter_parameters": 884736,
   "gpu": "Apple M4 Pro",
-  "tokens_per_plan": 17.4667,
-  "tokens_per_model_call": 21.6082,
-  "token_basis": "Full dev, prompt plus generated tokens divided by 240 approved plans including escalations",
-  "timing": "Wall time. Training includes pilot validation and setup. Inference excludes server startup.",
+  "tokens_per_plan": 70.2833,
+  "adapter_sha256": "749cdb3278729f6c93551fc06a455407f483ac1572a3222bfb307d4271565869",
+  "tokens_per_model_call": 86.9485,
+  "token_basis": "Full dev, first-pass input plus generated tokens divided by approvals including escalations",
+  "timing": "All training experiments, setup and validation included. HTTP evaluations exclude server startup.",
   "runs": [
     {
       "stage": "eval",
@@ -363,8 +364,566 @@
       "all_tokens": 64845,
       "seconds": 82.7796,
       "gpu_hours": 0.022994333333333335
+    },
+    {
+      "stage": "eval",
+      "run": "prompt-size-and-ambiguity",
+      "gpu": "none",
+      "start": "2026-12-18T15:51:32.664469+00:00",
+      "completed": true,
+      "split": "dev",
+      "description": "Input-only measurements and offline row coverage; no model",
+      "tasks": 240,
+      "models": 0,
+      "seconds": 0.9854,
+      "gpu_hours": 0.0
+    },
+    {
+      "stage": "train",
+      "run": "all-people",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T15:53:35.342465+00:00",
+      "completed": true,
+      "settings": {
+        "rep": "individual",
+        "name": "all-people",
+        "device": "mps",
+        "gpu": "Apple M4 Pro",
+        "holdout": true,
+        "both": false,
+        "arms": [
+          "full"
+        ],
+        "epochs": 3,
+        "batch": 24,
+        "lr": 0.0005,
+        "seed": 181226
+      },
+      "held_desks": [
+        "D001",
+        "D005",
+        "D010",
+        "D013",
+        "D021",
+        "D023",
+        "D033",
+        "D035"
+      ],
+      "examples": {
+        "full": 913
+      },
+      "steps": 165,
+      "parameters": 884736,
+      "epochs": [
+        {
+          "loss": 0.367042,
+          "validation": {
+            "full": "255/256 (0 invalid)"
+          }
+        },
+        {
+          "loss": 0.029743,
+          "validation": {
+            "full": "254/256 (0 invalid)"
+          }
+        },
+        {
+          "loss": 0.018726,
+          "validation": {
+            "full": "256/256 (0 invalid)"
+          }
+        }
+      ],
+      "seconds": 69.5872,
+      "gpu_hours": 0.019329777777777776
+    },
+    {
+      "stage": "train",
+      "run": "raw-ranks",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T15:55:28.438734+00:00",
+      "completed": true,
+      "settings": {
+        "rep": "ranks",
+        "name": "raw-ranks",
+        "device": "mps",
+        "gpu": "Apple M4 Pro",
+        "holdout": true,
+        "both": false,
+        "arms": [
+          "full"
+        ],
+        "epochs": 4,
+        "batch": 24,
+        "lr": 0.0005,
+        "seed": 181226
+      },
+      "held_desks": [
+        "D001",
+        "D005",
+        "D010",
+        "D013",
+        "D021",
+        "D023",
+        "D033",
+        "D035"
+      ],
+      "examples": {
+        "full": 913
+      },
+      "steps": 160,
+      "parameters": 884736,
+      "epochs": [
+        {
+          "loss": 0.657587,
+          "validation": {
+            "full": "235/256 (11 invalid)"
+          }
+        },
+        {
+          "loss": 0.0617,
+          "validation": {
+            "full": "256/256 (0 invalid)"
+          }
+        },
+        {
+          "loss": 0.024725,
+          "validation": {
+            "full": "256/256 (0 invalid)"
+          }
+        },
+        {
+          "loss": 0.02201,
+          "validation": {
+            "full": "256/256 (0 invalid)"
+          }
+        }
+      ],
+      "seconds": 180.6183,
+      "gpu_hours": 0.05017175
+    },
+    {
+      "stage": "eval",
+      "run": "raw-ranks-holdout-fp16",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T15:58:53.335951+00:00",
+      "completed": true,
+      "split": "train",
+      "epochs": 4,
+      "precision": "float16",
+      "variants": [
+        "full",
+        "renamed",
+        "shuffled",
+        "six",
+        "three",
+        "zero"
+      ],
+      "held": [
+        "D001",
+        "D005",
+        "D010",
+        "D013",
+        "D021",
+        "D023",
+        "D033",
+        "D035"
+      ],
+      "sequences": 1536,
+      "seconds": 41.3487,
+      "gpu_hours": 0.01148575
+    },
+    {
+      "stage": "eval",
+      "run": "all-people-holdout-fp16",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T15:59:37.788062+00:00",
+      "completed": true,
+      "split": "train",
+      "epochs": 3,
+      "precision": "float16",
+      "variants": [
+        "full",
+        "renamed",
+        "shuffled",
+        "six",
+        "three",
+        "zero"
+      ],
+      "held": [
+        "D001",
+        "D005",
+        "D010",
+        "D013",
+        "D021",
+        "D023",
+        "D033",
+        "D035"
+      ],
+      "sequences": 1536,
+      "seconds": 22.2737,
+      "gpu_hours": 0.00618713888888889
+    },
+    {
+      "stage": "eval",
+      "run": "raw-ranks-e4-full",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:00:10.555009+00:00",
+      "completed": true,
+      "split": "dev",
+      "history": 12,
+      "precision": "bfloat16",
+      "epoch": 4,
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 14.4992,
+      "gpu_hours": 0.004027555555555556
+    },
+    {
+      "stage": "eval",
+      "run": "all-people-e3-full",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:00:29.272317+00:00",
+      "completed": true,
+      "split": "dev",
+      "history": 12,
+      "precision": "bfloat16",
+      "epoch": 3,
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 6917,
+      "all_tokens": 6917,
+      "seconds": 8.1914,
+      "gpu_hours": 0.002275388888888889
+    },
+    {
+      "stage": "train",
+      "run": "positions",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:01:44.741510+00:00",
+      "completed": true,
+      "settings": {
+        "name": "positions",
+        "device": "mps",
+        "gpu": "Apple M4 Pro",
+        "holdout": false,
+        "arms": [
+          "full",
+          "off"
+        ],
+        "shorten": 0.25,
+        "epochs": 2,
+        "batch": 24,
+        "lr": 0.0005,
+        "seed": 181226
+      },
+      "held_desks": [],
+      "examples": {
+        "full": 1169,
+        "off": 1154
+      },
+      "steps": 198,
+      "parameters": 884736,
+      "epochs": [
+        {
+          "loss": 0.647648,
+          "validation": {}
+        },
+        {
+          "loss": 0.365271,
+          "validation": {}
+        }
+      ],
+      "seconds": 183.9537,
+      "gpu_hours": 0.05109825
+    },
+    {
+      "stage": "eval",
+      "run": "positions-full",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:05:12.423178+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 12.3799,
+      "gpu_hours": 0.003438861111111111
+    },
+    {
+      "stage": "eval",
+      "run": "positions-on",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:05:24.804965+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 324,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 27718,
+      "seconds": 17.3705,
+      "gpu_hours": 0.004825138888888889
+    },
+    {
+      "stage": "eval",
+      "run": "positions-off",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:05:42.177384+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 673,
+      "first_calls": 203,
+      "fallbacks": 0,
+      "first_tokens": 17961,
+      "all_tokens": 60471,
+      "seconds": 38.1966,
+      "gpu_hours": 0.010610166666666665
+    },
+    {
+      "stage": "eval",
+      "run": "positions-base",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:06:38.490185+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 163,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 11.7412,
+      "gpu_hours": 0.0032614444444444444
+    },
+    {
+      "stage": "eval",
+      "run": "positions-history-0",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:06:51.312234+00:00",
+      "completed": true,
+      "history": 0,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 6917,
+      "all_tokens": 6917,
+      "seconds": 7.3379,
+      "gpu_hours": 0.002038305555555556
+    },
+    {
+      "stage": "eval",
+      "run": "positions-history-1",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:06:58.652583+00:00",
+      "completed": true,
+      "history": 1,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 7848,
+      "all_tokens": 7848,
+      "seconds": 7.346,
+      "gpu_hours": 0.0020405555555555554
+    },
+    {
+      "stage": "eval",
+      "run": "positions-history-2",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:06.000662+00:00",
+      "completed": true,
+      "history": 2,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 8622,
+      "all_tokens": 8622,
+      "seconds": 7.5679,
+      "gpu_hours": 0.0021021944444444443
+    },
+    {
+      "stage": "eval",
+      "run": "positions-history-3",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:13.570053+00:00",
+      "completed": true,
+      "history": 3,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 9362,
+      "all_tokens": 9362,
+      "seconds": 7.8614,
+      "gpu_hours": 0.0021837222222222223
+    },
+    {
+      "stage": "eval",
+      "run": "positions-history-6",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:21.432740+00:00",
+      "completed": true,
+      "history": 6,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 11847,
+      "all_tokens": 11847,
+      "seconds": 9.0384,
+      "gpu_hours": 0.0025106666666666667
+    },
+    {
+      "stage": "eval",
+      "run": "positions-perturb",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:30.472329+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 10.6005,
+      "gpu_hours": 0.0029445833333333333
+    },
+    {
+      "stage": "eval",
+      "run": "positions-unmerged-fp16",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:42.125004+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "float16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 12.2013,
+      "gpu_hours": 0.00338925
+    },
+    {
+      "stage": "eval",
+      "run": "positions-export-dev",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:07:59.069430+00:00",
+      "completed": true,
+      "history": 12,
+      "precision": "bfloat16",
+      "calls": 194,
+      "first_calls": 194,
+      "fallbacks": 0,
+      "first_tokens": 16868,
+      "all_tokens": 16868,
+      "seconds": 11.4903,
+      "gpu_hours": 0.0031917499999999997
+    },
+    {
+      "stage": "eval",
+      "run": "positions-presentation-replay",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:08:14.540030+00:00",
+      "completed": true,
+      "precision": "bfloat16",
+      "history": [
+        0,
+        1,
+        3,
+        6,
+        12
+      ],
+      "arms": [
+        "full",
+        "on",
+        "off"
+      ],
+      "split": "dev and two train examples",
+      "first_pass_only": true,
+      "calls": 2985,
+      "first_calls": 2985,
+      "fallbacks": 0,
+      "first_tokens": 163712,
+      "all_tokens": 163712,
+      "seconds": 136.2788,
+      "gpu_hours": 0.03785522222222222
+    },
+    {
+      "stage": "eval",
+      "run": "positions-replay-two-requests",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:11:02.658117+00:00",
+      "completed": true,
+      "precision": "bfloat16",
+      "history": 2,
+      "arms": [
+        "full",
+        "on",
+        "off"
+      ],
+      "split": "dev and two train examples",
+      "first_pass_only": true,
+      "calls": 597,
+      "first_calls": 597,
+      "fallbacks": 0,
+      "first_tokens": 26826,
+      "all_tokens": 26826,
+      "seconds": 22.4221,
+      "gpu_hours": 0.006228361111111112
+    },
+    {
+      "stage": "eval",
+      "run": "policy-check",
+      "gpu": "none",
+      "start": "2026-12-18T16:13:40.616818+00:00",
+      "completed": true,
+      "calls": 0,
+      "method": "Offline mock replies",
+      "seconds": 3.755,
+      "gpu_hours": 0.0
+    },
+    {
+      "stage": "eval",
+      "run": "positions-swap-history",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:13:18.514038+00:00",
+      "completed": true,
+      "precision": "bfloat16",
+      "split": "dev plus one train example",
+      "history": 12,
+      "calls": 1320,
+      "all_tokens": 117875,
+      "malformed": 0,
+      "seconds": 79.703,
+      "gpu_hours": 0.022139722222222224
+    },
+    {
+      "stage": "eval",
+      "run": "pilot-replay",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-18T16:15:10.467053+00:00",
+      "completed": true,
+      "split": "train",
+      "precision": "float16",
+      "sequences": 1536,
+      "seconds": 37.0052,
+      "gpu_hours": 0.010279222222222223
     }
   ],
-  "train_gpu_hours": 0.0330023,
-  "eval_gpu_hours": 0.0571424
+  "train_gpu_hours": 0.1536021,
+  "eval_gpu_hours": 0.2001574
 }

@@ -2,37 +2,41 @@
 
 **Filippo Gombac · Stream 1 · Train it**
 
-All 240 plans passed first time on eight unseen development desks, including 60 fictional defence cases. The clearest comparison is the 164 requests with several eligible teams. Maya passed 35, First Shift passed 164. Both handled the 30 forced assignments and 46 escalations correctly.
+On eight unseen dev desks, First Shift earned 129 more first-pass approvals than Maya. Every gain came from the 164 shifts with a choice. Maya passed 35 of those, First Shift passed 164. Both passed 30 forced assignments and 46 escalations. First Shift passed all 60 fictional defence cases.
 
-| Context | Maya first pass | First Shift | Mean corrections | First-pass tokens per task |
+| Context | Maya | First Shift | Mean corrections | Tokens/task¹ |
 |---|---:|---:|---:|---:|
-| HR record only | 74/240 | 146/240 (60.8%) | 2.35 | 18.45 |
-| People | 102/240 | 214/240 (89.2%) | 0.65 | 17.47 |
-| People and approver | 111/240 | 240/240 (100%) | 0.00 | 17.47 |
+| HR only | 74/240 | 146/240 | 2.35 | 74.84 |
+| People | 102/240 | 214/240 | 0.65 | 70.28 |
+| People and approver | 111/240 | 240/240 | 0.00 | 70.28 |
 
-## What the model sees
+¹ First-pass input and output, including zero-token escalations.
 
-Take training request D001-T013. Two people are needed. Maya has already checked eligibility. Each line below pairs a count of disagreements with past approvals and the aliases of the two highest-ranked eligible people on one attribute.
+## What Qwen sees
+
+Marbury Ward needs two staff. Seven of 12 past requests offered a choice. Here is training example D001-T013 with the model’s reply after the final marker.
 
 ```text
-6 F H
-6 A F
-0 E F
-6 A D
-5 C D
-> E F
+abd b ad abc ac ad cg : F H G A D C E B
+ace a ad bcd ce ac bd : F A D C B G H E
+abc a ab abc ab ab ab : F E H B G D C A
+abd a bd acd af bd ah : A D F H G E C B
+bcd a ad abc de bd bc : D C H G E F B A
+> F E
 ```
 
-The rows represent fewer confirmed hours, higher grade, lower hourly rate, more rest and higher task fit. Ties preserve Maya’s order. The rate ranking agreed with every informative past plan. Qwen generated `E F` after the prompt ended at `>`. It generates one alias per vacancy. Each eligible person has an alias, and the decoder accepts any valid set, including combinations absent from the rows. The code never picks a winning row.
+Rows order people by fewest hours, highest grade, lowest rate, most rest and highest fit. Lowercase groups record past approvals by rank. For example, `ac` means first and third. On the rate row every team came from the front. Uppercase IDs cover everyone eligible today. Headcount sets the output length and leaves the prompt unchanged.
 
-## What training changed
+## What worked
 
-I used [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0) with rank-8 LoRA on query, value and output projections. An eight-desk holdout within train preceded the final fit on all 36 training desks. Each of two epochs used 1,169 full-context and 1,154 HR-only examples, with aliases and feature rows shuffled. People-only and full give the chooser identical inputs. Loss covered only the approved aliases. The final fit took 198 steps. Both runs together used 0.033 GPU-hours on an Apple M4 Pro.
+My first prototype offered five teams with disagreement counts. Every dev desk had one zero, making the answer easy to copy. I removed both the teams and the counts. Swapping histories while keeping rosters fixed changed Qwen’s choice on 162 of 164 requests at least once. This measures sensitivity, with no verdict for swapped cases.
 
-The untuned model failed the compact output format on all 194 calls and fell back to Maya. The adapter needed zero fallbacks. With 0, 1, 3, 6 and 12 past requests it scored 59.2%, 80.4%, 94.2%, 100% and 100% on dev. Twelve gives more evidence at the same 4,192 total tokens. Shuffled rosters and unmerged FP16 weights preserved the result in separate checks.
+I tuned [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0) with rank-8 LoRA on query, value and output projections. The loss rewards any remaining approved ID. I shuffled aliases, rows, history and target order, sometimes shortening history. The final fit covered 36 train desks, 1,169 full and 1,154 HR-only examples per epoch, two epochs and 198 steps. All five experiments used 0.1536 training GPU-hours on an Apple M4 Pro.
+
+Untuned Qwen needed 163 fallbacks in 194 calls and passed 117/240. The adapter needed none. With 0, 1, 2, 3, 6 and 12 past requests it passed 136, 168, 218, 232, 240 and 240. Six missed four assignments in a separate training holdout, so I kept 12.
 
 ## Tools and limits
 
-Maya handles eligibility, escalation, fit ordering and sign-off. Python computes the five rankings, counts past mismatches (capped at nine), maps IDs, checks output and falls back to Maya on invalid choices. Only the fine-tuned model chooses staff on valid calls. Inference uses the supplied model endpoint. No reviewer notes affect predictions. Codex assisted development, training and testing. All task data came from the kit.
+Maya gates, escalates, orders ties by fit then ID and routes sign-off. Python records ranks, maps IDs, validates replies and uses Maya’s pick on invalid output. Qwen selects staff through the supplied endpoint. Reviewer notes never affect predictions. Codex helped implement, train and test this entry using only kit data.
 
-The five rankings fit these synthetic desks unusually well. A changing preference or uninformative history can defeat this approach. On training desk D032, nine past requests escalated and three had only one possible team. Every ranking fit equally well. On dev, HR alone missed nine escalations and withholding sign-off limits cost 26 approvals.
+The method assumes stable preferences. Training desk D032 illustrates the risk of sparse evidence. Nine past requests escalated. The other three had exactly enough staff. None revealed a preference.

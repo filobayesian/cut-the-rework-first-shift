@@ -1,7 +1,9 @@
 """Preflight and one-pass prediction. No reviewer calls, scoring or training."""
 import argparse
 from contextlib import nullcontext
+from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 
@@ -19,13 +21,34 @@ def check_fields(t, card):
     if len(ids) != len(t["roster"]):
         raise ValueError("Duplicate person ID")
     req = t["request"]
-    if not 1 <= req["headcount"] <= 26:
+    if type(req["headcount"]) is not int or not 1 <= req["headcount"] <= 26:
         raise ValueError("Headcount outside supported range")
-    if req["role"] not in {r["name"] for r in card["roles"]}:
+    roles = {r["name"]: r for r in card["roles"]}
+    if req["role"] not in roles:
         raise ValueError("Request names an unknown role")
+    if not {"certs", "min_clearance"} <= roles[req["role"]].keys():
+        raise ValueError("Incomplete role")
+    rules = card["rules"]
+    if not {"max_hours_per_week", "min_rest_hours_between_shifts"} <= rules.keys():
+        raise ValueError("Missing shift limits")
+    for level in ("team_lead", "desk_manager"):
+        if not math.isfinite(float(card["sign_off"][level].split()[-1])):
+            raise ValueError("Invalid approval threshold")
+    if not card.get("escalation_owner") or not math.isfinite(req["shift_hours"]):
+        raise ValueError("Incomplete shift or desk")
+    start = datetime.fromisoformat(req["shift_start"])
+    needed = {"on_leave", "grade", "certificates", "clearance", "last_shift_end", "hourly_rate"}
+    for person in t["roster"]:
+        if not needed <= person.keys():
+            raise ValueError("Incomplete roster record")
+        end = datetime.fromisoformat(person["last_shift_end"])
+        if (start.utcoffset() is None) != (end.utcoffset() is None):
+            raise ValueError("Mixed time zone formats")
     maya = t.get("maya") or {}
     if not {"people", "approver"} <= maya.keys() or not ids <= maya["people"].keys():
         raise ValueError("Incomplete Maya context")
+    if not {"team_lead_out_of_hours", "team_lead_max_headcount"} <= maya["approver"].keys():
+        raise ValueError("Incomplete sign-off context")
     for pid in ids:
         if not {"confirmed_hours", "andon_open", "task_fit", "consult"} <= maya["people"][pid].keys():
             raise ValueError("Incomplete person context")
@@ -45,6 +68,8 @@ def preflight(tasks, cards, history):
                 raise ValueError(f"Missing or overlapping history for {d}")
             ids.add(h["task_id"])
             check_fields(h, cards[d])
+            if not {"escalate", "assigned"} <= h["answer"].keys():
+                raise ValueError(f"Incomplete approval for {d}")
     for t in tasks:
         if t.get("answer") is not None:
             raise ValueError("Expected unlabelled tasks")

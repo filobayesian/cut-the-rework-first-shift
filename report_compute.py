@@ -1,4 +1,5 @@
 """Build the required compute report from recorded timings. No model calls."""
+import hashlib
 import json
 from accounting import LEDGER, MODEL, ROOT
 
@@ -10,13 +11,16 @@ def main():
         summary = json.loads((ROOT / "runs" / name / "summary.json").read_text())
         ledger.insert(0, dict(stage="eval", run=name, gpu=summary["gpu"], gpu_hours=summary["gpu_hours"],
                               calls=0, first_tokens=0, completed=True))
-    official = next(r for r in ledger if r["run"] == "compact-full" and r["completed"])
+    official = next(r for r in ledger if r["run"] == "positions-full" and r["completed"])
+    summary = json.loads((ROOT / "runs/positions-full/summary.json").read_text())
+    approved = round(summary["tasks"] * summary["right_first_time"])
     hidden = next((r for r in ledger if r["run"] == "hidden" and r["completed"]), None)
     report = dict(model=MODEL, licence="Apache-2.0", params_b=0.494032768, adapter_parameters=884736,
-                  gpu="Apple M4 Pro", tokens_per_plan=round(official["first_tokens"] / 240, 4),
+                  gpu="Apple M4 Pro", tokens_per_plan=round(official["first_tokens"] / approved, 4),
+                  adapter_sha256=hashlib.sha256((ROOT / "adapter/adapter_model.safetensors").read_bytes()).hexdigest(),
                   tokens_per_model_call=round(official["first_tokens"] / official["first_calls"], 4),
-                  token_basis="Full dev, prompt plus generated tokens divided by 240 approved plans including escalations",
-                  timing="Wall time. Training includes pilot validation and setup. Inference excludes server startup.",
+                  token_basis="Full dev, first-pass input plus generated tokens divided by approvals including escalations",
+                  timing="All training experiments, setup and validation included. HTTP evaluations exclude server startup.",
                   runs=ledger)
     if hidden:
         report["hidden_tokens_per_task"] = round(hidden["first_tokens"] / hidden["tasks"], 4)

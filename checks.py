@@ -19,7 +19,7 @@ def check(tasks, cards, history, name, depth, *, shuffled=False, precision="bflo
     with tempfile.TemporaryDirectory() as directory:
         log = Path(directory) / "calls.jsonl"
         os.environ.update(CTR_HISTORY=str(depth), CTR_USAGE_LOG=str(log))
-        with record("eval", name, "Apple M4 Pro", history=depth, precision=precision) as rec:
+        with record("eval", "positions-" + name, "Apple M4 Pro", history=depth, precision=precision) as rec:
             for task in tasks:
                 d = task["desk_id"]
                 visible = view(task)
@@ -33,7 +33,7 @@ def check(tasks, cards, history, name, depth, *, shuffled=False, precision="bflo
         rows, summary = score_predictions(tasks, cards, preds)
         families = Counter(cards[r["desk_id"]]["family"] for r in rows if r["first_pass"])
         summary.update(history=depth, approved=dict(families), fallbacks=rec["fallbacks"],
-                       first_tokens=rec["first_tokens"])
+                       first_tokens=rec["first_tokens"], first_calls=rec["first_calls"])
         print(name, summary, flush=True)
         return summary
 
@@ -46,7 +46,7 @@ def main():
         results["base"] = check(*dataset, "base", 12)
     with serve("adapter") as base:
         os.environ["CTR_BASE_URL"] = base
-        for depth in (0, 1, 3, 6):
+        for depth in (0, 1, 2, 3, 6):
             name = f"history-{depth}"
             results[name] = check(*dataset, name, depth)
         results["perturb"] = check(*dataset, "perturb", 12, shuffled=True)

@@ -1,0 +1,34 @@
+{
+  "bare_3": {
+    "calls": 194,
+    "total": 868126,
+    "mean": 4474.88,
+    "median": 4525.5,
+    "minimum": 3788,
+    "maximum": 5089
+  },
+  "maya_6": {
+    "calls": 194,
+    "total": 335518,
+    "mean": 1729.47,
+    "median": 1713.5,
+    "minimum": 1395,
+    "maximum": 2170
+  },
+  "maya_12": {
+    "calls": 194,
+    "total": 516306,
+    "mean": 2661.37,
+    "median": 2650.0,
+    "minimum": 1584,
+    "maximum": 3641
+  },
+  "positions_12": {
+    "calls": 194,
+    "total": 16525,
+    "mean": 85.18,
+    "median": 88.0,
+    "minimum": 46,
+    "maximum": 138
+  }
+}
