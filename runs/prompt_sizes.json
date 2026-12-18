@@ -25,10 +25,10 @@
   },
   "retrieved": {
     "calls": 194,
-    "total": 10835,
-    "mean": 55.85,
+    "total": 10162,
+    "mean": 52.38,
     "median": 56.0,
-    "minimum": 36,
+    "minimum": 16,
     "maximum": 94
   },
   "positions_12": {

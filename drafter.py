@@ -32,9 +32,11 @@ def draft(task, desk_card, desk_history, notes):
     if escalation:
         return escalation
     depth = max(0, min(12, int(os.getenv("CTR_HISTORY", "12"))))
-    past = retrieved_ranks(desk_history[:depth], desk_card)
-    prompt, alias = encode(task, people, past)
     k = task["request"]["headcount"]
+    # No past decision can distinguish teams when every eligible person is needed.
+    # Qwen still sees all five orderings and must return one ID per vacancy.
+    past = [] if len(people) == k else retrieved_ranks(desk_history[:depth], desk_card)
+    prompt, alias = encode(task, people, past)
     decoded, usage = complete(prompt, k)
     by_alias = {alias[p["person_id"]]: p for p in people}
     valid = len(decoded) == k and len(set(decoded)) == k and all(x in by_alias for x in decoded)

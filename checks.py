@@ -19,7 +19,7 @@ def check(tasks, cards, history, name, depth, *, shuffled=False, precision="bflo
     with tempfile.TemporaryDirectory() as directory:
         log = Path(directory) / "calls.jsonl"
         os.environ.update(CTR_HISTORY=str(depth), CTR_USAGE_LOG=str(log))
-        with record("eval", "retrieved-" + name, "Apple M4 Pro", history=depth, precision=precision) as rec:
+        with record("eval", "retrieved-" + name, "Apple M4 Pro", history=depth, precision=precision, forced_history=0) as rec:
             for task in tasks:
                 d = task["desk_id"]
                 visible = view(task)

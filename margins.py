@@ -25,13 +25,19 @@ from retrieval import retrieved_ranks
 def samples(tokenizer):
     tasks, cards, history = load_split(ROOT / "kit/data", "dev")
     visible = {t["task_id"]: view(t) for t in tasks}
-    for run, reader in [("positions-full", observed_ranks), ("retrieved-full", retrieved_ranks)]:
+    for run, reader in [
+        ("positions-full", observed_ranks),
+        ("retrieved-full", retrieved_ranks),
+        ("first-shift-full", retrieved_ranks),
+    ]:
         calls = load_jsonl(ROOT / "runs" / run / "first_pass.jsonl")
         for call in calls:
             q = visible[call["task_id"]]
             d = q["desk_id"]
             _, people, _ = shortlist(q, cards[d])
-            prompt, _ = encode(q, people, reader(history[d], cards[d]))
+            forced = len(people) == q["request"]["headcount"]
+            ranks = [] if run == "first-shift-full" and forced else reader(history[d], cards[d])
+            prompt, _ = encode(q, people, ranks)
             if sha256(prompt.encode()).hexdigest() != call["prompt_sha256"] or call["fallback"]:
                 raise ValueError("Unexpected prompt or fallback")
             tokens = tokenizer.encode(prompt, add_special_tokens=False)

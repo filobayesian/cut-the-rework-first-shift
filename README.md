@@ -4,7 +4,7 @@
 
 First Shift uses a 3.4 MiB LoRA adapter to choose staff from Maya’s eligible roster. The model reads where previously approved staff ranked on five attributes, then generates one anonymous ID per vacancy. Each row shows everyone eligible today.
 
-**240/240 first-pass approvals on dev**, up from 111/240 for Maya. The full run used 11,178 tokens across 194 model calls, with zero fallbacks. Maya escalated the other 46 cases. These are local development results on synthetic data.
+**240/240 first-pass approvals on dev**, up from 111/240 for Maya. The full run used 10,505 tokens across 194 model calls, with zero fallbacks. Maya escalated the other 46 cases. These are local development results on synthetic data.
 
 | When the desk could choose | Requests | Maya approvals | First Shift approvals |
 | --- | ---: | ---: | ---: |
@@ -20,20 +20,22 @@ A training example from Marbury Ward illustrates the task. Maya would send the p
 
 | Check on released data | Observation |
 | --- | --- |
-| [Keep the prompt and remove the adapter](runs/retrieved-checks.json) | 114/240 approvals. The base model needed Maya to replace 172 unusable replies. |
+| [Keep the prompt and remove the adapter](runs/retrieved-checks.json) | 114/240 approvals. The base model needed Maya to replace 177 unusable replies. |
 | [Keep the adapter and remove history](runs/retrieved-checks.json) | 136/240 approvals. |
 | [Keep the roster and exchange histories](runs/retrieved-swap.json) | On 162/164 requests with a choice, at least one other desk’s history changed the team. No swapped case has a known verdict. |
 | [Test every eligible set and malformed replies](runs/policy.json) | 12,791 distinct request and team combinations, 4,867 invalid replies and 317 escalations passed policy checks across train and dev. These are offline tests with simulated outputs. |
 | [Change the roster or policy inputs](runs/roster-changes/summary.json) | All 2,208 derived plans matched, including 692 profile exchanges and 511 cases with one fewer rival. These tests reuse dev requests. |
-| [Compare input sizes](runs/prompt_sizes.json) | On the same 194 calls, Qwen read 55.85 input tokens on average. The starter’s Maya prompts with 12 past requests averaged 2,661.37. |
+| [Compare input sizes](runs/prompt_sizes.json) | On the same 194 calls, Qwen read 52.38 input tokens on average. The starter’s Maya prompts with 12 past requests averaged 2,661.37. |
 
 ## Which history does the model read?
 
-The drafter takes a pool of 12 historical requests. The [selector](retrieval.py) looks only at their rosters and staffing requirements. It picks old shifts where different ways of ranking the staff would lead to different teams. It prioritises pairs of rankings where it has the fewest examples. The prompt builder then reads the approved teams on up to six selected shifts. On dev, seven desks used four examples and one used five. The selector never sees today’s roster or uses a past approval to choose the examples.
+When several teams qualify, the drafter takes a pool of 12 historical requests. The [selector](retrieval.py) looks only at their rosters and staffing requirements. It picks old shifts where different ways of ranking the staff would lead to different teams. It prioritises pairs of rankings where it has the fewest examples. The prompt builder then reads the approved teams on up to six selected shifts. On dev, seven desks used four examples and one used five. The selector never sees today’s roster or uses a past approval to choose the examples. If the eligible staff exactly fill the request, the drafter omits past choices. Qwen still sees five complete orderings and returns one staff ID per vacancy.
 
-**When the ranking fields are missing**, the drafter uses every usable approval in the available history. In the HR-only setting, Maya substitutes HR hours and a constant task fit. Choosing a short history using these values [dropped the score to 137/240](runs/retrieved-off/summary.json) from [146/240](runs/positions-off/summary.json). All nine net losses came from one desk. The same check for missing fields applies to any input, irrespective of desk or context setting.
+**When the ranking fields are missing** and there is a choice, the drafter uses every usable approval in the available history. In the HR-only setting, Maya substitutes HR hours and a constant task fit. Choosing a short history using these values [dropped the score to 137/240](runs/retrieved-off/summary.json) from [146/240](runs/positions-off/summary.json). All nine net losses came from one desk. The same check for missing fields applies to any input, irrespective of desk or context setting.
 
-The [original prompt](runs/positions-full/summary.json) used every informative example in the pool. It also passed all 240 requests but consumed 16,868 tokens. Selecting the examples reduced total tokens by 33.7% with the same adapter and the same 194 dev replies. The [FP16](runs/balanced-margin-mps-float16.json) and [FP32](runs/balanced-margin-cpu-float32.json) checks found a smaller minimum gap between a saved choice and the best token outside that team. Both reproduced all 343 generated tokens at the recorded prefixes.
+The [original prompt](runs/positions-full/summary.json) used every informative example in the pool. It also passed all 240 requests but consumed 16,868 tokens. Selection reduced the total to [11,178](runs/retrieved-full/summary.json). Removing history on 30 forced shifts saved another 673 tokens, for a 37.7% reduction overall. The 164 requests with alternatives kept the same prompts and replies as the selection control. On six forced shifts Qwen listed the same people in a different order. All final assignments and sign-offs stayed the same.
+
+At all 343 recorded decoding steps, both [FP16](runs/balanced-margin-mps-float16.json) and [FP32](runs/balanced-margin-cpu-float32.json) gave the highest logit to a remaining team member. At two prefixes the preferred member changed within the team. The smallest lead over an outside token was 0.48 in FP16 and 0.47 in FP32, down from 1.05 and 1.02 with the long prompt. These are logit differences. They do not measure probability. The CPU export initially failed an exact reply check. On D042-T037 and D043-T029 it listed the same required staff in a different order. The [rehearsal](rehearse.py) logs both differences and allows only permutations on forced CPU calls. All 240 final plans passed in both exports.
 
 An [earlier pilot](runs/pilot.json) excluded eight of the 36 training desks from its fit. It got all 256 non-escalating assignments right with the selected examples, and 252 with the first six requests in file order. A [paired study](studies/README.md) on 13,696 alternative histories found 31 misses with selection and 35 with all available examples. Seven errors disappeared and three new ones appeared. These histories come from 214 choices on the same eight pilot desks. They test sensitivity to the past examples and cannot establish accuracy on new desks.
 
@@ -55,7 +57,7 @@ python3 inspect_prompt.py --task D001-T013 --format maya_12
 
 The audit verifies the kit data and adapter hashes, recomputes all twelve summaries and replays 2,160 first-pass decisions for three prompt variants across the three views from saved model replies. It rebuilds the prompts, checks their hashes and asks the official reviewer to assess each plan. The audit runs offline without the base model. Add `--tokenizer .local/qwen/tokenizer.json` after the local setup to independently count every prompt.
 
-The primary runs are under `runs/first-shift-*`. The controls are `runs/positions-*` for all usable examples and `runs/retrieved-*` for selection even with incomplete ranking fields. Each `first_pass.jsonl` contains only first-pass model calls. An escalation has no entry in this file. All tasks, including escalations, appear in `rows.jsonl`. The drafter ignores revision notes, so a missed first pass remains unresolved in the correction loop.
+The latest runs under `runs/first-shift-*` carry `forced_history=0` in the compute report. Earlier runs with the same names showed history on forced shifts. The controls are `runs/positions-*` for all usable examples and `runs/retrieved-*` for selection even with incomplete ranking fields. Each `first_pass.jsonl` contains only first-pass model calls. An escalation has no entry in this file. All tasks, including escalations, appear in `rows.jsonl`. The drafter ignores revision notes, so a missed first pass remains unresolved in the correction loop.
 
 The [roster checks](stress.py) also replay saved model calls offline. A profile exchange swaps every work attribute, including human context, between an approved person and another eligible person. These cases require distinct fit values so that ID tie-breaking cannot change the result. The selected team should follow the profiles. Marking a rival unavailable should preserve the original choice. Other probes change sign-off or force the result through the policy gates. These expectations come from the original approvals and the kit rules. They are separate from the organiser’s official dev and hidden results.
 
@@ -131,7 +133,7 @@ Training uses only the train files. People-only context removes sign-off authori
 
 ## Compute
 
-The [compute report](compute.json) covers First Shift training and evaluation, including exploratory runs and checks on modified dev cases. The submitted adapter is the second epoch of `positions`. The `first-shift-full` run records 194 calls, 10,835 prompt tokens and 343 generated tokens. This is 57.62 tokens per call or 46.58 per approved plan including escalations. The local compute ledger is append-only. The report in this repository documents the entrant’s machine. Its training total includes the pilot for the original prototype, the prototype fit, an intermediate all-candidate fit, the rank-table pilot and the final fit.
+The [compute report](compute.json) covers First Shift training and evaluation, including exploratory runs and checks on modified dev cases. The submitted adapter is the second epoch of `positions`. The latest `first-shift-full` run records 194 calls, 10,162 prompt tokens and 343 generated tokens. This is 54.15 tokens per call or 43.77 per approved plan including escalations. The local compute ledger is append-only. The report in this repository documents the entrant’s machine. Its training total includes the pilot for the original prototype, the prototype fit, an intermediate all-candidate fit, the rank-table pilot and the final fit.
 
 Filippo Gombac directed this solo entry. Codex implemented the code and ran training and evaluation. All fitting used synthetic training data from the kit. Development results informed design choices.
 

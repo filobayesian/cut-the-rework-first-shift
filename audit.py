@@ -42,7 +42,9 @@ def audit_replies(run, arm, tasks, cards, history, compute, rows, tokenizer):
             call = calls[count]
             count += 1
             require(call["task_id"] == task["task_id"] and not call["retry"], "Mismatched model call")
-            prompt, alias = encode(visible, people, past[d])
+            forced = len(people) == visible["request"]["headcount"]
+            shown = [] if forced and run.startswith("first-shift-") else past[d]
+            prompt, alias = encode(visible, people, shown)
             require(hashlib.sha256(prompt.encode()).hexdigest() == call["prompt_sha256"], "Prompt changed")
             measured = call["usage"]
             if tokenizer is not None:
@@ -152,7 +154,18 @@ def audit_dev(tokenizer=None):
         source = "positions" if arm == "off" else "retrieved"
         original = ROOT / "runs" / f"{source}-{arm}" / "first_pass.jsonl"
         final = ROOT / "runs" / f"first-shift-{arm}" / "first_pass.jsonl"
-        require(load_jsonl(original) == load_jsonl(final), "Unexpected change to the selected control")
+        controls = load_jsonl(original)
+        current = load_jsonl(final)
+        lookup = {t["task_id"]: view(t, arm) for t in tasks}
+        for before, after in zip(controls, current, strict=True):
+            require(before["task_id"] == after["task_id"], "Different request")
+            q = lookup[after["task_id"]]
+            _, people, _ = shortlist(q, cards[q["desk_id"]])
+            if len(people) == q["request"]["headcount"]:
+                require(sorted(before["reply"]) == sorted(after["reply"]), "Changed forced team")
+                require(not after["fallback"], "Forced team needed fallback")
+            else:
+                require(before == after, "Changed a decision with alternatives")
     groups = defaultdict(Counter)
     headcounts = Counter()
     for i, t in enumerate(tasks):
@@ -188,7 +201,9 @@ def audit_log(tasks, cards, history, rows, log):
         call = next(calls, None)
         require(call is not None and call["task_id"] == task["task_id"] and not call["retry"],
                 "Missing, out-of-order or repeated model call")
-        prompt, aliases = encode(task, people, retrieved_ranks(history[d][:12], card))
+        forced = len(people) == task["request"]["headcount"]
+        past = [] if forced else retrieved_ranks(history[d][:12], card)
+        prompt, aliases = encode(task, people, past)
         require(call["prompt_sha256"] == hashlib.sha256(prompt.encode()).hexdigest(), "Prompt mismatch")
         reverse = {v: k for k, v in aliases.items()}
         k = task["request"]["headcount"]

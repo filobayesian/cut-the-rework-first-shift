@@ -6,7 +6,11 @@ The live entry gets the first 12 past requests. A forced assignment says little 
 
 For each past request, Maya supplies the eligible roster and the requested headcount. For every pair of attributes, record whether their first groups of that size differ. There are ten possible pairs among five attributes. The selector cannot read the approval or see today’s roster. It prioritises records that distinguish the most pairs still missing, then pairs seen only once, and so on. File order resolves ties.
 
-After four records it stops when each pair has appeared three times or all its available examples have been taken. It also stops when it runs out of useful rosters or reaches six. Only then does the prompt builder read those historical approvals. It places their ranks beside all eligible people today. The model decides which people to copy. The same selected history applies to every request at that desk.
+After four records it stops when each pair has appeared three times or all its available examples have been taken. It also stops when it runs out of useful rosters or reaches six. Only then does the prompt builder read those historical approvals. It places their ranks beside all eligible people today. The model decides which people to copy. The same selected history applies to every request with competing teams at that desk. If only one team qualifies, First Shift sends the five orderings without past approvals.
+
+## When the evidence runs out
+
+One training desk illustrates the limit. Of D032’s twelve past requests, nine were escalations and three needed everyone eligible. All five orderings therefore fit every past approval. On 14 of the next 40 requests, at least two orderings put different teams first. The same missing information affects several choices at once. The [offline test](../test_retrieval.py) counts those disagreements using the visible rosters alone. It does not predict how often a similar desk will appear.
 
 ## Why the pilot matters
 

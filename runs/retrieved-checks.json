@@ -9,8 +9,8 @@
       "civilian": 88,
       "defence": 26
     },
-    "fallbacks": 172,
-    "first_tokens": 11178,
+    "fallbacks": 177,
+    "first_tokens": 10505,
     "first_calls": 194
   },
   "history-0": {
@@ -38,7 +38,7 @@
       "defence": 42
     },
     "fallbacks": 0,
-    "first_tokens": 7848,
+    "first_tokens": 7737,
     "first_calls": 194
   },
   "history-2": {
@@ -52,7 +52,7 @@
       "defence": 49
     },
     "fallbacks": 0,
-    "first_tokens": 8622,
+    "first_tokens": 8392,
     "first_calls": 194
   },
   "history-3": {
@@ -66,7 +66,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 9362,
+    "first_tokens": 8992,
     "first_calls": 194
   },
   "history-6": {
@@ -80,7 +80,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 10857,
+    "first_tokens": 10309,
     "first_calls": 194
   },
   "perturb": {
@@ -94,7 +94,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 11230,
+    "first_tokens": 10550,
     "first_calls": 194
   },
   "unmerged-fp16": {
@@ -108,7 +108,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 11178,
+    "first_tokens": 10505,
     "first_calls": 194
   }
 }

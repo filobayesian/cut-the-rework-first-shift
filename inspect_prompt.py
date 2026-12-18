@@ -23,7 +23,8 @@ def prompts(task, card, history):
             module.N_HIST = old
         yield label, text
     _, people, _ = maya_llm.shortlist(task, card)
-    yield "retrieved", encode(task, people, retrieved_ranks(history, card))[0]
+    forced = len(people) == task["request"]["headcount"]
+    yield "retrieved", encode(task, people, [] if forced else retrieved_ranks(history, card))[0]
     yield "positions_12", encode(task, people, observed_ranks(history, card))[0]
 
 

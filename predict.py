@@ -144,7 +144,7 @@ def main():
     with endpoint as base:
         os.environ.update(CTR_BASE_URL=base, CTR_USAGE_LOG=str(log), CTR_HISTORY="12")
         with record("eval", "hidden", "Apple M4 Pro" if args.local else args.gpu,
-                    history=12, selected_cap=6, retrieval="balanced", tasks=len(tasks)) as rec:
+                    history=12, selected_cap=6, retrieval="balanced", forced_history=0, tasks=len(tasks)) as rec:
             export(tasks, cards, history, args.output, state)
             # An all-escalation split legitimately requires zero model calls.
             log.touch(exist_ok=True)

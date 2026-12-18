@@ -39,6 +39,18 @@ class TestRetrieval(unittest.TestCase):
                 for x in selected:
                     self.assertTrue(contrast(view(x), self.cards[desk]))
 
+    def test_history_without_a_choice(self):
+        # Count disagreements without using any current approval.
+        desk = "D032"
+        card = self.cards[desk]
+        past = [view(t) for t in self.history[desk]]
+        future = [view(t) for t in self.tasks if t["desk_id"] == desk]
+        self.assertEqual((len(past), len(future)), (12, 40))
+        self.assertEqual(sum(bool(shortlist(q, card)[0]) for q in past), 9)
+        self.assertEqual(sum(len(shortlist(q, card)[1]) == q["request"]["headcount"] for q in past), 3)
+        self.assertFalse(any(contrast(q, card) for q in past))
+        self.assertEqual(sum(bool(contrast(q, card)) for q in future), 14)
+
     def test_stopping_rule(self):
         # Each letter stands for a pair of orderings that choose different staff.
         def picked(tags):
@@ -54,7 +66,9 @@ class TestRetrieval(unittest.TestCase):
     def test_people_and_full_produce_identical_staff_prompts(self):
         for split in ("train", "dev"):
             tasks, cards, histories = load_split(ROOT / "kit/data", split)
-            for ranker in (observed_ranks, retrieved_ranks):
+            for ranker, omit_forced in (
+                (observed_ranks, False), (retrieved_ranks, False), (retrieved_ranks, True)
+            ):
                 pairs = {}
                 for arm in ("full", "on"):
                     past = {
@@ -67,7 +81,8 @@ class TestRetrieval(unittest.TestCase):
                         d = q["desk_id"]
                         escalation, people, _ = shortlist(q, cards[d])
                         if not escalation:
-                            pairs[arm].append((q["task_id"], encode(q, people, past[d])))
+                            omit = omit_forced and len(people) == q["request"]["headcount"]
+                            pairs[arm].append((q["task_id"], encode(q, people, [] if omit else past[d])))
                 self.assertEqual(pairs["full"], pairs["on"])
                 self.assertEqual(len(pairs["on"]), 1169 if split == "train" else 194)
 
@@ -85,8 +100,36 @@ class TestRetrieval(unittest.TestCase):
                 partial = [dict(h, maya={"people": people}), *history[1:]]
                 self.assertEqual(prompt_history(partial, card), partial)
 
+    def test_forced_teams_still_reach_the_model(self):
+        for split, off, full in (("train", 104, 131), ("dev", 38, 30)):
+            tasks, cards, _ = load_split(ROOT / "kit/data", split)
+            for arm in ("off", "on", "full"):
+                num = 0
+                for t in tasks:
+                    q = view(t, arm)
+                    c = cards[t["desk_id"]]
+                    esc, people, _ = shortlist(q, c)
+                    k = q["request"]["headcount"]
+                    if esc or len(people) != k:
+                        continue
+                    text, mapping = encode(q, people, [])
+                    reply = list(reversed(mapping.values()))
+                    with patch.dict(os.environ, CTR_USAGE_LOG=""), patch(
+                        "drafter.complete", return_value=(reply, {})
+                    ) as offer:
+                        # None fails if the drafter tries to read any past approval.
+                        plan = draft(q, c, None, [])
+                        offer.assert_called_once_with(text, k)
+                        self.assertEqual(plan["assigned"], sorted(mapping))
+                    num += 1
+                self.assertEqual(num, off if arm == "off" else full)
+
     def test_prompt_only_uses_visible_history(self):
-        t = next(t for t in self.tasks if not t["answer"]["escalate"])
+        t = next(
+            t
+            for t in self.tasks
+            if len(shortlist(view(t), self.cards[t["desk_id"]])[1]) > t["request"]["headcount"]
+        )
         q, d = view(t), t["desk_id"]
         c, hist = self.cards[d], self.history[d]
         _, people, _ = shortlist(q, c)
