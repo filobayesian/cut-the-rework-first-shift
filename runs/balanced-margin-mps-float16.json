@@ -1,0 +1,20 @@
+{
+  "retrieved-full": {
+    "calls": 194,
+    "steps": 343,
+    "changed_first_token_at_prefix": 0,
+    "outside_tied_or_ahead": 0,
+    "below_half": 1,
+    "minimum": 0.48438,
+    "median": 3.75
+  },
+  "positions-full": {
+    "calls": 194,
+    "steps": 343,
+    "changed_first_token_at_prefix": 0,
+    "outside_tied_or_ahead": 0,
+    "below_half": 0,
+    "minimum": 1.04688,
+    "median": 4.48438
+  }
+}

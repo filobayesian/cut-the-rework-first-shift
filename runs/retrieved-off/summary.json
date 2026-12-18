@@ -1,0 +1,15 @@
+{
+  "tasks": 240,
+  "right_first_time": 0.5708,
+  "mean_correction_rounds": 2.575,
+  "unresolved": 103,
+  "escalation_cases_first_time": 0.8043,
+  "run": "retrieved-off",
+  "split": "dev",
+  "drafter": "drafter:draft",
+  "maya_arm": "off",
+  "wall_clock_hours": 0.0094,
+  "gpu": "Apple M4 Pro",
+  "gpu_hours": 0.0094,
+  "machine": "macOS-26.6.2-arm64-arm-64bit"
+}

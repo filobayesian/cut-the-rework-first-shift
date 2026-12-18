@@ -2,7 +2,7 @@ First Shift
 Copyright 2026 Filippo Gombac
 Released under the Apache License, Version 2.0.
 
-The included LoRA adapter is derived from Qwen/Qwen2.5-0.5B-Instruct
+The submitted LoRA adapter and the evaluation-only pilot are derived from Qwen/Qwen2.5-0.5B-Instruct
 by the Qwen team (Apache-2.0). The pretrained weights are not included.
 The benchmark and imported Maya tools are from Cut the Rework,
 Copyright 2026 WORK-SELF Ltd (Apache-2.0).

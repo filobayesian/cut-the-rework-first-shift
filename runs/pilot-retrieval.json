@@ -1,0 +1,30 @@
+{
+  "seed": 110307,
+  "draws": 0,
+  "pilot_sha256": "fcde3fc16128cf28953d568dbe3225c81e57c43d1bb798c08dd75244f2bda615",
+  "summary": {
+    "all": {
+      "cases": 256,
+      "correct": 256,
+      "valid": 256,
+      "tokens": 20169,
+      "multiple": 0,
+      "miss_multiple": 0,
+      "miss_unique": 0,
+      "new_errors": 0,
+      "rescued": 0
+    },
+    "balanced": {
+      "cases": 256,
+      "correct": 256,
+      "valid": 256,
+      "tokens": 14509,
+      "multiple": 0,
+      "miss_multiple": 0,
+      "miss_unique": 0,
+      "new_errors": 0,
+      "rescued": 0
+    }
+  },
+  "errors": []
+}

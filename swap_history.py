@@ -12,14 +12,15 @@ from accounting import ROOT, record
 from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
 from drafter import complete
-from features import encode, observed_ranks
+from features import encode
+from retrieval import retrieved_ranks
 from local_server import serve
 
 
 def compare(extra):
     tasks, cards, history = load_split(ROOT / "kit/data", "dev")
     subjects = [view(t) for t in tasks]
-    past = {d: observed_ranks(h, cards[d]) for d, h in history.items()}
+    past = {d: retrieved_ranks(h, cards[d]) for d, h in history.items()}
     if extra:
         train, train_cards, _ = load_split(ROOT / "kit/data", "train")
         subjects.append(view(train[0]))
@@ -27,7 +28,7 @@ def compare(extra):
     cases = []
     with serve(ROOT / "adapter") as url:
         os.environ["CTR_BASE_URL"] = url
-        with record("eval", "positions-swap-history", "Apple M4 Pro", precision="bfloat16",
+        with record("eval", "retrieved-swap-history", "Apple M4 Pro", precision="bfloat16",
                     split="dev plus one train example" if extra else "dev", history=12,
                     calls=0, all_tokens=0, malformed=0) as rec:
             for task in subjects:
@@ -48,9 +49,10 @@ def compare(extra):
                 cases.append(dict(task_id=task["task_id"], desk=d, choices=replies))
     if extra:
         example = cases.pop()
+        (ROOT / ".local/demo").mkdir(exist_ok=True, parents=True)
         (ROOT / ".local/demo/swaps.json").write_text(json.dumps(example, indent=2) + "\n")
     saved = {row["task_id"]: sorted(row["reply"]) for row in map(json.loads,
-             (ROOT / "runs/positions-full/first_pass.jsonl").read_text().splitlines())}
+             (ROOT / "runs/first-shift-full/first_pass.jsonl").read_text().splitlines())}
     counts = Counter()
     by_source = {d: Counter() for d in past}
     for case in cases:
@@ -75,7 +77,7 @@ def compare(extra):
     result = {"metric": "Valid reply differs from the original staff set when only history changes",
               "summary": counts, "changed_by_original_and_donor": by_source, "cases": cases}
     print(json.dumps(counts, indent=2))
-    (ROOT / "runs/history-swap.json").write_text(json.dumps(result, indent=2) + "\n")
+    (ROOT / "runs/retrieved-swap.json").write_text(json.dumps(result, indent=2) + "\n")
 
 
 if __name__ == "__main__":

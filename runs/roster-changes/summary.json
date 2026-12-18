@@ -1,0 +1,35 @@
+{
+  "split": "modified dev",
+  "cases": 2208,
+  "matched": 2208,
+  "groups": {
+    "waiver": {
+      "cases": 194,
+      "matched": 194
+    },
+    "forced": {
+      "cases": 413,
+      "matched": 413
+    },
+    "consult": {
+      "cases": 90,
+      "matched": 90
+    },
+    "unfillable": {
+      "cases": 308,
+      "matched": 308
+    },
+    "exchange_profiles": {
+      "cases": 692,
+      "matched": 692
+    },
+    "fewer_rivals": {
+      "cases": 511,
+      "matched": 511
+    }
+  },
+  "calls": 1706,
+  "fallbacks": 0,
+  "tokens": 99862,
+  "trace_sha256": "348d7f827a5d25d9c1977e0cdf02b9d051e5e76bced395ea3b0e3ce4d90a978d"
+}

@@ -40,7 +40,9 @@ def main():
             log.write_text("")
             env = dict(os.environ, CTR_BASE_URL=base, CTR_HISTORY=str(args.history),
                        CTR_USAGE_LOG=str(log), PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / "kit"))))
-            with record("eval", name, args.gpu, history=args.history, precision=args.precision) as rec:
+            with record("eval", name, args.gpu, history=args.history, precision=args.precision,
+                        retrieval="all" if arm == "off" else "balanced",
+                        selected_cap=args.history if arm == "off" else 6) as rec:
                 subprocess.run([sys.executable, "-m", "ctr.run", "--split", "dev", "--drafter",
                                 "drafter:draft", "--name", name, "--maya", arm, "--gpu", args.gpu],
                                cwd=ROOT / "kit", env=env, check=True)

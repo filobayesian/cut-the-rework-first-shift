@@ -1,0 +1,114 @@
+{
+  "base": {
+    "tasks": 240,
+    "right_first_time": 0.475,
+    "unresolved": 126,
+    "escalation_cases_first_time": 1.0,
+    "history": 12,
+    "approved": {
+      "civilian": 88,
+      "defence": 26
+    },
+    "fallbacks": 172,
+    "first_tokens": 11178,
+    "first_calls": 194
+  },
+  "history-0": {
+    "tasks": 240,
+    "right_first_time": 0.5667,
+    "unresolved": 104,
+    "escalation_cases_first_time": 1.0,
+    "history": 0,
+    "approved": {
+      "civilian": 103,
+      "defence": 33
+    },
+    "fallbacks": 0,
+    "first_tokens": 6917,
+    "first_calls": 194
+  },
+  "history-1": {
+    "tasks": 240,
+    "right_first_time": 0.7,
+    "unresolved": 72,
+    "escalation_cases_first_time": 1.0,
+    "history": 1,
+    "approved": {
+      "civilian": 126,
+      "defence": 42
+    },
+    "fallbacks": 0,
+    "first_tokens": 7848,
+    "first_calls": 194
+  },
+  "history-2": {
+    "tasks": 240,
+    "right_first_time": 0.9083,
+    "unresolved": 22,
+    "escalation_cases_first_time": 1.0,
+    "history": 2,
+    "approved": {
+      "civilian": 169,
+      "defence": 49
+    },
+    "fallbacks": 0,
+    "first_tokens": 8622,
+    "first_calls": 194
+  },
+  "history-3": {
+    "tasks": 240,
+    "right_first_time": 0.9667,
+    "unresolved": 8,
+    "escalation_cases_first_time": 1.0,
+    "history": 3,
+    "approved": {
+      "civilian": 172,
+      "defence": 60
+    },
+    "fallbacks": 0,
+    "first_tokens": 9362,
+    "first_calls": 194
+  },
+  "history-6": {
+    "tasks": 240,
+    "right_first_time": 1.0,
+    "unresolved": 0,
+    "escalation_cases_first_time": 1.0,
+    "history": 6,
+    "approved": {
+      "civilian": 180,
+      "defence": 60
+    },
+    "fallbacks": 0,
+    "first_tokens": 10857,
+    "first_calls": 194
+  },
+  "perturb": {
+    "tasks": 240,
+    "right_first_time": 1.0,
+    "unresolved": 0,
+    "escalation_cases_first_time": 1.0,
+    "history": 12,
+    "approved": {
+      "civilian": 180,
+      "defence": 60
+    },
+    "fallbacks": 0,
+    "first_tokens": 11230,
+    "first_calls": 194
+  },
+  "unmerged-fp16": {
+    "tasks": 240,
+    "right_first_time": 1.0,
+    "unresolved": 0,
+    "escalation_cases_first_time": 1.0,
+    "history": 12,
+    "approved": {
+      "civilian": 180,
+      "defence": 60
+    },
+    "fallbacks": 0,
+    "first_tokens": 11178,
+    "first_calls": 194
+  }
+}

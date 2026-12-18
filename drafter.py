@@ -8,7 +8,8 @@ import urllib.request
 from baselines.maya_llm import shortlist
 from ctr.score import required_approver
 
-from features import encode, observed_ranks
+from features import encode
+from retrieval import retrieved_ranks
 
 
 def complete(prompt, k):
@@ -31,7 +32,7 @@ def draft(task, desk_card, desk_history, notes):
     if escalation:
         return escalation
     depth = max(0, min(12, int(os.getenv("CTR_HISTORY", "12"))))
-    past = observed_ranks(desk_history[:depth], desk_card)
+    past = retrieved_ranks(desk_history[:depth], desk_card)
     prompt, alias = encode(task, people, past)
     k = task["request"]["headcount"]
     decoded, usage = complete(prompt, k)

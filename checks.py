@@ -19,7 +19,7 @@ def check(tasks, cards, history, name, depth, *, shuffled=False, precision="bflo
     with tempfile.TemporaryDirectory() as directory:
         log = Path(directory) / "calls.jsonl"
         os.environ.update(CTR_HISTORY=str(depth), CTR_USAGE_LOG=str(log))
-        with record("eval", "positions-" + name, "Apple M4 Pro", history=depth, precision=precision) as rec:
+        with record("eval", "retrieved-" + name, "Apple M4 Pro", history=depth, precision=precision) as rec:
             for task in tasks:
                 d = task["desk_id"]
                 visible = view(task)
@@ -53,7 +53,7 @@ def main():
     with serve("adapter", precision="float16", merge=False) as base:
         os.environ["CTR_BASE_URL"] = base
         results["unmerged-fp16"] = check(*dataset, "unmerged-fp16", 12, precision="float16")
-    (ROOT / "runs/checks.json").write_text(json.dumps(results, indent=2) + "\n")
+    (ROOT / "runs/retrieved-checks.json").write_text(json.dumps(results, indent=2) + "\n")
 
 
 if __name__ == "__main__":

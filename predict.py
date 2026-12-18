@@ -138,12 +138,16 @@ def main():
         raise SystemExit("An export or run reservation already exists. Refusing another pass.")
     log = ROOT / ".local/hidden.usage"
     log.parent.mkdir(exist_ok=True)
+    if log.exists() and log.stat().st_size:
+        raise SystemExit("A non-empty call log exists. Refusing to append another pass.")
     endpoint = serve(ROOT / "adapter") if args.local else nullcontext(os.environ["CTR_BASE_URL"])
     with endpoint as base:
         os.environ.update(CTR_BASE_URL=base, CTR_USAGE_LOG=str(log), CTR_HISTORY="12")
         with record("eval", "hidden", "Apple M4 Pro" if args.local else args.gpu,
-                    history=12, tasks=len(tasks)) as rec:
+                    history=12, selected_cap=6, retrieval="balanced", tasks=len(tasks)) as rec:
             export(tasks, cards, history, args.output, state)
+            # An all-escalation split legitimately requires zero model calls.
+            log.touch(exist_ok=True)
             rec.update(usage(log))
 
 

@@ -65,7 +65,7 @@ def check(split):
 
 if __name__ == "__main__":
     with patch.dict(os.environ, CTR_HISTORY="12", CTR_USAGE_LOG=""):
-        with record("eval", "policy-check", "none", calls=0, method="Offline mock replies"):
+        with record("eval", "balanced-policy-check", "none", calls=0, method="Offline mock replies"):
             result = {split: check(split) for split in ("train", "dev")}
     print(json.dumps(result, indent=2))
     (ROOT / "runs/policy.json").write_text(json.dumps(result, indent=2) + "\n")

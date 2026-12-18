@@ -206,6 +206,34 @@ class TestEntry(unittest.TestCase):
                     export(tasks, cards, hist, out.with_suffix(".other"), state)
                 self.assertEqual(model.call_count, 1)
 
+    def test_export_matches_private_call_log(self):
+        t = self.multi
+        d = t["desk_id"]
+        waiver = dict(t, task_id=t["task_id"] + "-waiver", request=dict(t["request"], waiver_requested=True))
+        dataset = ([t, waiver], {d: self.cards[d]}, {d: self.history[d]})
+        usage = dict(prompt_tokens=15, completion_tokens=2, total_tokens=17)
+        for words, expected in [(["B", "A"], 0), (["B", "B"], 1)]:
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                log, output = root / "calls.jsonl", root / "plans.jsonl"
+                with patch.dict(os.environ, CTR_HISTORY="12", CTR_USAGE_LOG=str(log)), \
+                        patch("drafter.complete", return_value=(words, usage)) as model, \
+                        patch("audit.load_split", return_value=dataset):
+                    export(*dataset, output, root / "state")
+                    result = audit_export(root, output, log)
+                    self.assertEqual(result["trace"], dict(calls=1, tokens=17, fallbacks=expected))
+                    original = log.read_text()
+                    for text in ("", original * 2):
+                        log.write_text(text)
+                        with self.assertRaises(ValueError):
+                            audit_export(root, output, log)
+                    for diff in (dict(retry=True), dict(reply=["C", "D"]), dict(prompt_sha256="bad"),
+                                 dict(fallback=not expected), dict(usage=dict(usage, total_tokens=3))):
+                        log.write_text(json.dumps(dict(json.loads(original), **diff)) + "\n")
+                        with self.assertRaises(ValueError):
+                            audit_export(root, output, log)
+                    model.assert_called_once()
+
     def test_failed_export_reserves_the_pass(self):
         d = self.multi["desk_id"]
         dataset = ([self.multi], {d: self.cards[d]}, {d: self.history[d]})

@@ -8,6 +8,7 @@ from accounting import ROOT
 from baselines import llm_drafter, maya_llm
 from ctr.score import load_split, view
 from features import encode, observed_ranks
+from retrieval import retrieved_ranks
 
 
 def prompts(task, card, history):
@@ -22,6 +23,7 @@ def prompts(task, card, history):
             module.N_HIST = old
         yield label, text
     _, people, _ = maya_llm.shortlist(task, card)
+    yield "retrieved", encode(task, people, retrieved_ranks(history, card))[0]
     yield "positions_12", encode(task, people, observed_ranks(history, card))[0]
 
 
@@ -45,7 +47,7 @@ def measure(tokenizer_path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--task", default="D001-T013", help="A released train or dev task ID")
-    ap.add_argument("--format", choices=["bare_3", "maya_6", "maya_12", "positions_12"], default="positions_12")
+    ap.add_argument("--format", choices=["bare_3", "maya_6", "maya_12", "positions_12", "retrieved"], default="retrieved")
     ap.add_argument("--measure", type=Path, metavar="TOKENIZER_JSON", help="Count input tokens on the same dev tasks")
     args = ap.parse_args()
     if args.measure:
