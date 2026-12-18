@@ -1,0 +1,42 @@
+"""Train It entry. All model choices go through the organiser's endpoint."""
+import json
+import os
+from pathlib import Path
+import urllib.request
+
+from baselines.maya_llm import shortlist
+from ctr.score import required_approver
+
+from features import encode, history_counts
+
+
+def complete(prompt, k):
+    base = os.environ["CTR_BASE_URL"].rstrip("/")
+    body = {"model": os.getenv("CTR_MODEL", "mine"), "prompt": prompt,
+            "max_tokens": k, "temperature": 0, "echo": False}
+    headers = {"Content-Type": "application/json",
+               "Authorization": "Bearer " + os.getenv("CTR_API_KEY", "none")}
+    req = urllib.request.Request(base + "/completions", data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(req, timeout=90) as response:
+        answer = json.load(response)
+    return answer["choices"][0]["text"].split(), answer.get("usage", {})
+
+
+def draft(task, desk_card, desk_history, notes):
+    escalation, people, maya_pick = shortlist(task, desk_card)
+    if escalation:
+        return escalation
+    depth = int(os.getenv("CTR_HISTORY", "12"))
+    evidence = history_counts(desk_history[:depth], desk_card)
+    prompt, alias = encode(task, people, evidence)
+    k = task["request"]["headcount"]
+    decoded, usage = complete(prompt, k)
+    by_alias = {alias[p["person_id"]]: p for p in people}
+    valid = len(decoded) == k and len(set(decoded)) == k and all(x in by_alias for x in decoded)
+    chosen = [by_alias[x] for x in decoded] if valid else maya_pick
+    approver, _ = required_approver(desk_card, task["request"], chosen, task)
+    if path := os.getenv("CTR_USAGE_LOG"):
+        with Path(path).open("a") as f:
+            print(json.dumps(dict(task_id=task["task_id"], retry=bool(notes), fallback=not valid,
+                                  usage=usage)), file=f)
+    return {"assigned": sorted(p["person_id"] for p in chosen), "approver": approver, "escalate": False}

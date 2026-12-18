@@ -1,0 +1,14 @@
+.local/
+kit/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+hidden/
+*.part
+*.zip
+tasks_*.jsonl
+desks_*.jsonl
+history_*.jsonl
+reviewer_*.jsonl
+.venv/

@@ -1,0 +1,15 @@
+{
+  "tasks": 240,
+  "right_first_time": 0.425,
+  "mean_correction_rounds": 3.45,
+  "unresolved": 138,
+  "escalation_cases_first_time": 1.0,
+  "run": "maya-on",
+  "split": "dev",
+  "drafter": "baselines.maya_staffing:draft",
+  "maya_arm": "on",
+  "wall_clock_hours": 0.0,
+  "gpu": "none",
+  "gpu_hours": 0.0,
+  "machine": "macOS-26.6.2-arm64-arm-64bit"
+}
