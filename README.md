@@ -27,9 +27,15 @@ A training example from Marbury Ward illustrates the task. Maya would send the p
 | [Change the roster or policy inputs](runs/roster-changes/summary.json) | All 2,208 derived plans matched, including 692 profile exchanges and 511 cases with one fewer rival. These tests reuse dev requests. |
 | [Compare input sizes](runs/prompt_sizes.json) | On the same 194 calls, Qwen read 52.38 input tokens on average. The starter’s Maya prompts with 12 past requests averaged 2,661.37. |
 
+## What did training add?
+
+The [untuned model](runs/base-first-pass.jsonl) received exactly the same 194 prompts and output limits as the [trained one](runs/first-shift-full/first_pass.jsonl). Of its 17 usable replies, seven passed. The other 177 replies triggered Maya’s fallback, which passed 61 times. Both systems escalated the same 46 requests before calling the model. This accounts for all 114 untuned approvals. Untuned Qwen improved four Maya choices and lost one. With the adapter all 194 replies were valid and correct. The [offline audit](audit.py) checks the matched inputs and counts these outcomes.
+
 ## Which history does the model read?
 
 When several teams qualify, the drafter takes a pool of 12 historical requests. The [selector](retrieval.py) looks only at their rosters and staffing requirements. It picks old shifts where different ways of ranking the staff would lead to different teams. It prioritises pairs of rankings where it has the fewest examples. The prompt builder then reads the approved teams on up to six selected shifts. On dev, seven desks used four examples and one used five. The selector never sees today’s roster or uses a past approval to choose the examples. If the eligible staff exactly fill the request, the drafter omits past choices. Qwen still sees five complete orderings and returns one staff ID per vacancy.
+
+**When only one to three past shifts distinguish the rankings**, the prompt repeats the whole sequence of rank groups. One appears four times. Two or three appear twice. Repetition adds no observations. Across 29,416 [paired choices](studies/README.md#short-histories) on shortened dev histories, it fixed 1,084 mistakes and introduced 157. Those cases cost 27.9% more tokens. None of the original 44 train and dev histories needed repetition. Each dev prompt stayed identical across the two versions in all three Maya settings.
 
 **When the ranking fields are missing** and there is a choice, the drafter uses every usable approval in the available history. In the HR-only setting, Maya substitutes HR hours and a constant task fit. Choosing a short history using these values [dropped the score to 137/240](runs/retrieved-off/summary.json) from [146/240](runs/positions-off/summary.json). All nine net losses came from one desk. The same check for missing fields applies to any input, irrespective of desk or context setting.
 
@@ -37,7 +43,7 @@ The [original prompt](runs/positions-full/summary.json) used every informative e
 
 At all 343 recorded decoding steps, both [FP16](runs/balanced-margin-mps-float16.json) and [FP32](runs/balanced-margin-cpu-float32.json) gave the highest logit to a remaining team member. At two prefixes the preferred member changed within the team. The smallest lead over an outside token was 0.48 in FP16 and 0.47 in FP32, down from 1.05 and 1.02 with the long prompt. These are logit differences. They do not measure probability. The CPU export initially failed an exact reply check. On D042-T037 and D043-T029 it listed the same required staff in a different order. The [rehearsal](rehearse.py) logs both differences and allows only permutations on forced CPU calls. All 240 final plans passed in both exports.
 
-An [earlier pilot](runs/pilot.json) excluded eight of the 36 training desks from its fit. It got all 256 non-escalating assignments right with the selected examples, and 252 with the first six requests in file order. A [paired study](studies/README.md) on 13,696 alternative histories found 31 misses with selection and 35 with all available examples. Seven errors disappeared and three new ones appeared. These histories come from 214 choices on the same eight pilot desks. They test sensitivity to the past examples and cannot establish accuracy on new desks.
+An [earlier pilot](runs/pilot.json) excluded eight of the 36 training desks from its fit. It got all 256 non-escalating assignments right with the selected examples, and 252 with the first six requests in file order. An earlier [selection study](studies/README.md), displaying each choice once across 13,696 alternative histories, found 31 misses with selection and 35 with all available examples. Seven errors disappeared and three new ones appeared. These histories come from 214 choices on the same eight pilot desks. They test sensitivity to the past examples and cannot establish accuracy on new desks.
 
 ## Reproduce the benchmark
 
@@ -51,11 +57,14 @@ export PYTHONPATH="$PWD:$PWD/kit"
 python3 -m unittest -v
 python3 audit.py
 python3 stress.py
+python3 sparse_study.py
 python3 inspect_prompt.py --task D001-T013
 python3 inspect_prompt.py --task D001-T013 --format maya_12
 ```
 
 The audit verifies the kit data and adapter hashes, recomputes all twelve summaries and replays 2,160 first-pass decisions for three prompt variants across the three views from saved model replies. It rebuilds the prompts, checks their hashes and asks the official reviewer to assess each plan. The audit runs offline without the base model. Add `--tokenizer .local/qwen/tokenizer.json` after the local setup to independently count every prompt.
+
+The latest history comparison in [retrieved-checks.json](runs/retrieved-checks.json) includes rank repetition. With pools of 0, 1, 2, 3, 6 and 12 requests the adapter passed 136, 176, 219, 227, 240 and 240. Earlier runs displayed each approval once.
 
 The latest runs under `runs/first-shift-*` carry `forced_history=0` in the compute report. Earlier runs with the same names showed history on forced shifts. The controls are `runs/positions-*` for all usable examples and `runs/retrieved-*` for selection even with incomplete ranking fields. Each `first_pass.jsonl` contains only first-pass model calls. An escalation has no entry in this file. All tasks, including escalations, appear in `rows.jsonl`. The drafter ignores revision notes, so a missed first pass remains unresolved in the correction loop.
 

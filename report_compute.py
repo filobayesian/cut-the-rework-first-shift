@@ -21,7 +21,7 @@ def main():
                   adapter_sha256=hashlib.sha256((ROOT / "adapter/adapter_model.safetensors").read_bytes()).hexdigest(),
                   tokens_per_model_call=round(official["first_tokens"] / official["first_calls"], 4),
                   token_basis="Full dev, first-pass input plus generated tokens divided by approvals including escalations",
-                  timing="All training experiments, setup and validation included. HTTP evaluations exclude server startup.",
+                  timing="All training experiments include setup and validation. Evaluation excludes server startup unless model_loads_included is true.",
                   runs=ledger)
     if hidden:
         report["hidden_tokens_per_task"] = round(hidden["first_tokens"] / hidden["tasks"], 4)

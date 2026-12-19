@@ -72,6 +72,72 @@ def audit_replies(run, arm, tasks, cards, history, compute, rows, tokenizer):
     return dict(calls=count, tokens=tokens, fallbacks=fallbacks)
 
 
+def audit_base(tasks, cards, first):
+    """Hold the input fixed and count decisions the base model actually supplied."""
+    original = load_jsonl(ROOT / "runs/base-first-pass.jsonl")
+    trained = load_jsonl(ROOT / "runs/first-shift-full/first_pass.jsonl")
+    by_id = {t["task_id"]: (i, t) for i, t in enumerate(tasks)}
+    effect = defaultdict(Counter)
+    for raw, tuned in zip(original, trained, strict=True):
+        require(raw["retry"] is False, "Control must contain first-pass replies only")
+        for key in ("task_id", "prompt_sha256"):
+            require(raw[key] == tuned[key], "Adapter comparison changed input")
+        usage = raw["usage"]
+        require(usage["prompt_tokens"] == tuned["usage"]["prompt_tokens"], "Input length changed")
+        i, item = by_id[raw["task_id"]]
+        q = view(item)
+        d = item["desk_id"]
+        card = cards[d]
+        escalation, people, backup = shortlist(q, card)
+        k = q["request"]["headcount"]
+        require(not escalation and 0 < usage["completion_tokens"] <= k, "Unexpected base call")
+        require(
+            usage["total_tokens"] == usage["prompt_tokens"] + usage["completion_tokens"],
+            "Bad control usage",
+        )
+        alias = encode(q, people, [])[1]
+        lookup = {alias[p["person_id"]]: p for p in people}
+        words = raw["reply"]
+        valid = len(words) == len(set(words)) == k and set(words) <= lookup.keys()
+        require(raw["fallback"] is (not valid), "Unexpected base fallback")
+        require(tuned["fallback"] is False and len(tuned["reply"]) == k, "Unexpected trained reply")
+        selected = [lookup[name] for name in words] if valid else backup
+        approver, _ = required_approver(card, q["request"], selected, q)
+        plan = dict(
+            assigned=sorted(p["person_id"] for p in selected), approver=approver, escalate=False
+        )
+        ok, _ = review(item, card, plan)
+        maya, adapter = first["maya-full"][i], first["first-shift-full"][i]
+        if not valid:
+            require(ok == maya, "Fallback disagrees with Maya")
+        for group in ("all_calls", "choice" if len(people) > k else "forced"):
+            effect[group].update(
+                calls=1,
+                tokens=usage["total_tokens"],
+                usable=int(valid),
+                fallbacks=int(not valid),
+                approved_from_reply=int(valid and ok),
+                approved_from_fallback=int(not valid and ok),
+                rescued_vs_maya=int(ok and not maya),
+                lost_vs_maya=int(maya and not ok),
+                adapter_fixed=int(adapter and not ok),
+                adapter_lost=int(ok and not adapter),
+            )
+    ref = read("runs/retrieved-checks.json")["base"]
+    count = effect["all_calls"]
+    for field, key in (
+        ("first_calls", "calls"),
+        ("first_tokens", "tokens"),
+        ("fallbacks", "fallbacks"),
+    ):
+        require(count[key] == ref[field], "Base control total differs")
+    base_passed = (
+        count["approved_from_reply"] + count["approved_from_fallback"] + len(tasks) - len(original)
+    )
+    require(base_passed == ref["tasks"] - ref["unresolved"], "Control approvals differ")
+    return dict(approved=base_passed, escalations=len(tasks) - len(original), **effect)
+
+
 def audit_studies():
     """Check the held-desk pilot and paired error counts without model inference."""
     pilot = read("runs/pilot.json")
@@ -185,7 +251,7 @@ def audit_dev(tokenizer=None):
     require(round(tokens / groups["all"]["entry_first_pass"], 4) == compute["tokens_per_plan"],
             "Check token count per approved plan")
     return {"full_context": groups, "model_calls_by_vacancies": headcounts, "traces": traces,
-            "pilot": audit_studies()}
+            "pilot": audit_studies(), "without_adapter": audit_base(tasks, cards, first)}
 
 
 def audit_log(tasks, cards, history, rows, log):

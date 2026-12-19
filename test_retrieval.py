@@ -9,7 +9,7 @@ from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
 from drafter import draft
 from features import encode, observed_ranks
-from retrieval import contrast, prompt_history, retrieved_ranks, select
+from retrieval import contrast, display, prompt_history, retrieved_ranks, select
 
 
 class TestRetrieval(unittest.TestCase):
@@ -140,7 +140,33 @@ class TestRetrieval(unittest.TestCase):
                 draft(q, c, hist, [])
                 expected, _ = encode(q, people, retrieved_ranks(hist[:n], c))
                 self.assertEqual(offer.call_args.args[0], expected)
-                self.assertLessEqual(len(retrieved_ranks(hist[:n], c)), min(n, 6))
+                kept = prompt_history(hist[:n], c)
+                self.assertLessEqual(len(kept), min(n, 6))
+                self.assertEqual(retrieved_ranks(hist[:n], c), display(observed_ranks(kept, c)))
+
+    def test_repeat_text_only(self):
+        a, b, c = ("a", "b"), ("c", "d"), ("e", "f")
+        self.assertEqual(display([]), [])
+        self.assertEqual(display([a]), [a, a, a, a])
+        self.assertEqual(display([a, b]), [a, b, a, b])
+        self.assertEqual(display([a, b, c]), [a, b, c] * 2)
+        self.assertEqual(display([a, b, c, a]), [a, b, c, a])
+        for d, history in self.history.items():
+            for n in (0, 1, 2, 3, 6, 12):
+                hr = [view(x, "off", keep_answer=True) for x in history[:n]]
+                self.assertEqual(
+                    retrieved_ranks(hr, self.cards[d]), observed_ranks(hr, self.cards[d])
+                )
+
+    def test_original_twelve_record_prompts_unchanged(self):
+        for split in ("train", "dev"):
+            _, cards, histories = load_split(ROOT / "kit/data", split)
+            for d, history in histories.items():
+                card = cards[d]
+                for mode in ("off", "on", "full"):
+                    old = [view(x, mode, keep_answer=True) for x in history]
+                    previous = observed_ranks(prompt_history(old, card), card)
+                    self.assertEqual(retrieved_ranks(old, card), previous)
 
 
 if __name__ == "__main__":

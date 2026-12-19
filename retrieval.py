@@ -53,21 +53,31 @@ def select(history, card, limit=6):
     return [history[i] for i in sorted(selected)]
 
 
-def prompt_history(history, card):
-    """Use all available rows if Maya's staff attributes are missing.
-
-    Without people context the kit substitutes HR hours and a constant fit.
-    Differences among those substitute rankings can be misleading, so avoid
-    selecting examples on that basis. Sign-off information never enters here.
-    """
+def has_ranking_data(history):
+    """Missing people context makes Maya use HR hours and constant fit."""
     for item in history:
         people = (item.get("maya") or {}).get("people") or {}
         for person in item["roster"]:
             fields = people.get(person["person_id"]) or {}
             if fields.get("confirmed_hours") is None or fields.get("task_fit") is None:
-                return history
-    return select(history, card)
+                return False
+    return True
+
+
+def prompt_history(history, card):
+    """Select unique old rosters before reading approvals. Keep all rows if HR only."""
+    return select(history, card) if has_ranking_data(history) else history
+
+
+def display(ranks):
+    """Repeat whole sequences until at least four groups are visible. No new approvals."""
+    if 0 < len(ranks) < 4:
+        return ranks * (4 if len(ranks) == 1 else 2)
+    return ranks
 
 
 def retrieved_ranks(history, card):
-    return observed_ranks(prompt_history(history, card), card)
+    """Avoid magnifying any errors in the HR-only view."""
+    if not has_ranking_data(history):
+        return observed_ranks(history, card)
+    return display(observed_ranks(select(history, card), card))

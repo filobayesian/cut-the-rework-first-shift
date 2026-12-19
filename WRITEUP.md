@@ -2,7 +2,7 @@
 
 **Filippo Gombac · Stream 1 · Train it**
 
-First Shift gained 129 first-pass approvals over Maya on eight dev desks excluded from fitting. All gains came from the 164 shifts with several eligible teams. Maya passed 35 and First Shift passed 164. Both passed 30 forced assignments and 46 escalations. First Shift passed all 60 fictional defence cases.
+On eight dev desks excluded from fitting, First Shift earned **129 more first-pass approvals than Maya**. All gains came on the 164 shifts with competing teams. Maya passed 35 and First Shift passed 164. Both passed 30 forced assignments and 46 escalations. First Shift passed all 60 fictional defence cases.
 
 | Context | Maya | First Shift | Mean corrections | Tokens/task¹ |
 |---|---:|---:|---:|---:|
@@ -12,9 +12,9 @@ First Shift gained 129 first-pass approvals over Maya on eight dev desks exclude
 
 ¹ First-pass input and output, including zero-token escalations.
 
-## What Qwen sees
+## How Qwen chooses
 
-Marbury Ward needs two staff. Seven of 12 past shifts offered a choice. Before reading approvals, a tool selects shifts where different rankings favour different teams. It seeks repeated evidence for each pair of rankings, usually keeping four to six examples. Training request D001-T013 shows five. Qwen’s reply follows the final marker.
+Marbury Ward needs two people. A selector examines 12 prior rosters before reading approvals. It keeps up to six shifts where rankings favour different teams. Training request D001-T013 shows five. Qwen generated the final two letters.
 
 ```text
 abd abc ac ad cg : F H G A D C E B
@@ -25,16 +25,16 @@ bcd abc de bd bc : D C H G E F B A
 > F E
 ```
 
-Rows order staff by fewest confirmed hours, highest grade, lowest rate, most rest and highest fit. Lowercase groups record past approvals by rank. For example, `ac` means first and third. Every group on the rate row starts at the front. Uppercase IDs cover everyone eligible today. Headcount sets the output length. When everyone eligible is needed, Qwen sees the five orderings without past examples.
+Rows rank everyone eligible by fewest confirmed hours, highest grade, lowest rate, most rest and highest fit. Lowercase groups show approved positions. For example, `ac` means first and third. The rate row always starts at the front. F and E are cheapest today.
 
-## Training and results
+## Training and trade-offs
 
-I used [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0) with rank-8 LoRA on query, value and output projections. The loss rewards any remaining approved ID. Training shuffled IDs, rows, history and targets, sometimes shortening history. The final fit used 36 train desks, 1,169 full and 1,154 HR examples per epoch, two epochs and 198 steps. People-only prompts match full because sign-off happens afterwards. Five fits used 0.1536 training GPU-hours on an Apple M4 Pro.
+I fine-tuned [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0) with rank-8 LoRA on query, value and output projections. The loss rewards any remaining approved ID. Training shuffled IDs, rows, history and targets. Two epochs on 36 train desks used 1,169 full and 1,154 HR examples per epoch, 198 steps. People-only prompts match full. Five fits used 0.1536 GPU-hours on an Apple M4 Pro.
 
-The first prototype gave Qwen five teams and disagreement counts. A unique zero exposed the choice, so I removed both. Untuned Qwen now passes 114/240 with 177 fallbacks. The adapter uses none. With pools of 0, 1, 2, 3, 6 and 12 requests it passes 136, 168, 218, 232, 240 and 240. Selection cut total tokens by 33.7%. Omitting history on the 30 forced shifts brought the saving to 37.7%. In HR-only mode selection cost nine approvals. When choosing between teams without confirmed hours or fit, the tool keeps all usable examples.
+An early prototype exposed the answer through disagreement counts. I removed them and the proposed teams. Untuned Qwen passed 114/240 with 177 fallbacks. All 194 trained replies were valid. With pools of 0, 1, 2, 3, 6 and 12 requests it passed 136, 176, 219, 227, 240 and 240. Selection and skipping history on forced shifts cut tokens 37.7% against all usable history. In HR-only mode selection lost nine approvals, so I keep all usable examples there.
 
-## Tools and limits
+With complete ranking fields and one to three useful approvals, I repeat the ranks to show four or six groups. Across 29,416 [modified dev cases](studies/README.md) this fixed 1,084 mistakes, introduced 157 and cost 28% more tokens. No original desk needed it. Some histories reveal nothing. At D032, nine escalations and three forced teams left all five rankings possible.
 
-Maya gates eligibility, escalates, resolves ties by fit then ID and routes sign-off. Python selects past examples, records ranks, maps IDs and substitutes Maya’s pick for invalid replies. Qwen chooses staff through the supplied endpoint. Revision notes are ignored. Codex implemented the code and ran training and evaluation under my direction using kit data.
+## Tools
 
-Changing only the history changed the team on 162/164 choices at least once. On 13,696 [resampled histories](studies/README.md) a separate pilot missed 31 choices. The method assumes stable preferences. At D032, nine escalations and three forced teams left all five rankings possible. They disagree on 14 of its next 40 requests.
+Maya gates eligibility, escalates, breaks ties by fit then ID and routes sign-off. Python selects examples, encodes ranks, maps IDs and substitutes Maya’s pick for invalid replies. Qwen chooses staff through the supplied endpoint. Revision notes are ignored. Codex implemented, trained and tested this entry under my direction using kit data.
