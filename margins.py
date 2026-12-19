@@ -18,7 +18,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from accounting import ROOT, record
 from baselines.maya_llm import shortlist
 from ctr.score import load_jsonl, load_split, view
-from features import encode, observed_ranks
+from features import draft_prompt, encode, observed_ranks
 from retrieval import retrieved_ranks
 
 
@@ -37,7 +37,8 @@ def samples(tokenizer):
             _, people, _ = shortlist(q, cards[d])
             forced = len(people) == q["request"]["headcount"]
             ranks = [] if run == "first-shift-full" and forced else reader(history[d], cards[d])
-            prompt, _ = encode(q, people, ranks)
+            build = draft_prompt if run == "first-shift-full" else encode
+            prompt, _ = build(q, people, ranks)
             if sha256(prompt.encode()).hexdigest() != call["prompt_sha256"] or call["fallback"]:
                 raise ValueError("Unexpected prompt or fallback")
             tokens = tokenizer.encode(prompt, add_special_tokens=False)

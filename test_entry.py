@@ -49,12 +49,19 @@ class TestEntry(unittest.TestCase):
         rows = [set(row.split(" : ")[1].split()[:2]) for row in prompt.splitlines()[:-1]]
         # The model can pick any pair, even one outside the top two on every row.
         pair = next(pair for pair in combinations(alias, 2) if {alias[p] for p in pair} not in rows)
-        with patch("drafter.complete", return_value=([alias[p] for p in pair], {})):
+        with patch("drafter.complete", return_value=([alias[p] for p in pair], {})) as model:
             result = draft(t, card, hist, [])
+            actual, limit = model.call_args.args
+            self.assertEqual(limit, 2)
+            # At least one member of this pair must be in the joined suffix on
+            # every row. The reply is still accepted even when no row favours it.
+            for line in actual.splitlines()[:-1]:
+                tail = line.split(" : ")[1].split()[2]
+                self.assertTrue(set(tail) & {alias[p] for p in pair})
             self.assertEqual(result["assigned"], sorted(pair))
             validate(t, card, result)
 
-    def test_prompt_is_independent_of_headcount(self):
+    def test_training_table_is_independent_of_headcount(self):
         for task in self.tasks:
             d = task["desk_id"]
             _, people, _ = shortlist(task, self.cards[d])
@@ -96,6 +103,19 @@ class TestEntry(unittest.TestCase):
         self.assertNotIn(d, prompt)
         self.assertNotIn(t["task_id"], prompt)
         self.assertNotIn(t["request"]["role"], prompt)
+
+        # The production display uses the requested number of people to choose
+        # spacing. Desk identifiers, names and free text must still be irrelevant.
+        renamed = deepcopy(t)
+        renamed.update(task_id="UNRELATED", desk_id="ANOTHER")
+        renamed["request"]["note"] = "New note about this shift"
+        for person in renamed["roster"]:
+            person["name"] = "Changed name"
+        with patch("drafter.complete", return_value=(["A", "B"], {})) as model:
+            draft(t, self.cards[d], self.history[d], [])
+            draft(renamed, self.cards[d], self.history[d], [])
+            self.assertEqual(model.call_count, 2)
+            self.assertEqual(model.call_args_list[0], model.call_args_list[1])
 
     def test_invalid_output_falls_back(self):
         t = self.multi

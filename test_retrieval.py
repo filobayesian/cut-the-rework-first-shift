@@ -8,7 +8,7 @@ from accounting import ROOT
 from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
 from drafter import draft
-from features import encode, observed_ranks
+from features import draft_prompt, encode, observed_ranks
 from retrieval import contrast, display, prompt_history, retrieved_ranks, select
 
 
@@ -82,7 +82,8 @@ class TestRetrieval(unittest.TestCase):
                         escalation, people, _ = shortlist(q, cards[d])
                         if not escalation:
                             omit = omit_forced and len(people) == q["request"]["headcount"]
-                            pairs[arm].append((q["task_id"], encode(q, people, [] if omit else past[d])))
+                            build = draft_prompt if omit_forced else encode
+                            pairs[arm].append((q["task_id"], build(q, people, [] if omit else past[d])))
                 self.assertEqual(pairs["full"], pairs["on"])
                 self.assertEqual(len(pairs["on"]), 1169 if split == "train" else 194)
 
@@ -112,7 +113,9 @@ class TestRetrieval(unittest.TestCase):
                     k = q["request"]["headcount"]
                     if esc or len(people) != k:
                         continue
-                    text, mapping = encode(q, people, [])
+                    text, mapping = draft_prompt(q, people, [])
+                    self.assertEqual(text, " : " + " ".join(mapping.values()) + "\n>")
+                    self.assertEqual(len(mapping), k)
                     reply = list(reversed(mapping.values()))
                     with patch.dict(os.environ, CTR_USAGE_LOG=""), patch(
                         "drafter.complete", return_value=(reply, {})
@@ -138,7 +141,7 @@ class TestRetrieval(unittest.TestCase):
                 "drafter.complete", return_value=([], {})
             ) as offer:
                 draft(q, c, hist, [])
-                expected, _ = encode(q, people, retrieved_ranks(hist[:n], c))
+                expected, _ = draft_prompt(q, people, retrieved_ranks(hist[:n], c))
                 self.assertEqual(offer.call_args.args[0], expected)
                 kept = prompt_history(hist[:n], c)
                 self.assertLessEqual(len(kept), min(n, 6))
@@ -158,7 +161,7 @@ class TestRetrieval(unittest.TestCase):
                     retrieved_ranks(hr, self.cards[d]), observed_ranks(hr, self.cards[d])
                 )
 
-    def test_original_twelve_record_prompts_unchanged(self):
+    def test_twelve_record_histories_need_no_repetition(self):
         for split in ("train", "dev"):
             _, cards, histories = load_split(ROOT / "kit/data", split)
             for d, history in histories.items():

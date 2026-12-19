@@ -1,6 +1,7 @@
 """Train It entry. All model choices go through the organiser's endpoint."""
 import hashlib
 import json
+import marshal
 import os
 from pathlib import Path
 import urllib.request
@@ -8,7 +9,7 @@ import urllib.request
 from baselines.maya_llm import shortlist
 from ctr.score import required_approver
 
-from features import encode
+from features import draft_prompt
 from retrieval import retrieved_ranks
 
 
@@ -27,6 +28,24 @@ def complete(prompt, k):
     return answer["choices"][0]["text"].split(), answer.get("usage", {})
 
 
+# Only past ranks are memoised. The key covers every supplied historical field
+# and the full card. No current request, model output or raw roster is retained.
+_RANKS = {}
+
+
+def past_ranks(history, card):
+    """Reuse immutable historical observations when the same inputs recur."""
+    # Python serialises the local, JSON-shaped arguments. Nothing is deserialised.
+    key = hashlib.sha256(marshal.dumps((history, card), 4)).digest()
+    cached = _RANKS.get(key)
+    if cached is None:
+        cached = tuple(retrieved_ranks(history, card))
+        if len(_RANKS) >= 16:
+            _RANKS.clear()
+        _RANKS[key] = cached
+    return cached
+
+
 def draft(task, desk_card, desk_history, notes):
     escalation, people, maya_pick = shortlist(task, desk_card)
     if escalation:
@@ -34,9 +53,9 @@ def draft(task, desk_card, desk_history, notes):
     depth = max(0, min(12, int(os.getenv("CTR_HISTORY", "12"))))
     k = task["request"]["headcount"]
     # No past decision can distinguish teams when every eligible person is needed.
-    # Qwen still sees all five orderings and must return one ID per vacancy.
-    past = [] if len(people) == k else retrieved_ranks(desk_history[:depth], desk_card)
-    prompt, alias = encode(task, people, past)
+    # Qwen still sees everyone eligible and must return one ID per vacancy.
+    past = [] if len(people) == k else past_ranks(desk_history[:depth], desk_card)
+    prompt, alias = draft_prompt(task, people, past)
     decoded, usage = complete(prompt, k)
     by_alias = {alias[p["person_id"]]: p for p in people}
     valid = len(decoded) == k and len(set(decoded)) == k and all(x in by_alias for x in decoded)

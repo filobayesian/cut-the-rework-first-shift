@@ -23,20 +23,74 @@
     "minimum": 1584,
     "maximum": 3641
   },
-  "retrieved": {
-    "calls": 194,
-    "total": 10162,
-    "mean": 52.38,
-    "median": 56.0,
-    "minimum": 16,
-    "maximum": 94
-  },
   "positions_12": {
     "calls": 194,
     "total": 16525,
     "mean": 85.18,
     "median": 88.0,
     "minimum": 46,
-    "maximum": 138
+    "maximum": 138,
+    "reply_tokens": 343,
+    "total_with_replies": 16868
+  },
+  "selected_12": {
+    "calls": 194,
+    "total": 10835,
+    "mean": 55.85,
+    "median": 56.0,
+    "minimum": 36,
+    "maximum": 94,
+    "reply_tokens": 343,
+    "total_with_replies": 11178
+  },
+  "before_format": {
+    "calls": 194,
+    "total": 10162,
+    "mean": 52.38,
+    "median": 56.0,
+    "minimum": 16,
+    "maximum": 94,
+    "reply_tokens": 343,
+    "total_with_replies": 10505
+  },
+  "forced_once": {
+    "calls": 194,
+    "total": 9722,
+    "mean": 50.11,
+    "median": 56.0,
+    "minimum": 4,
+    "maximum": 94,
+    "reply_tokens": 343,
+    "total_with_replies": 10065
+  },
+  "three_apart": {
+    "calls": 194,
+    "total": 9040,
+    "mean": 46.6,
+    "median": 54.0,
+    "minimum": 4,
+    "maximum": 77,
+    "reply_tokens": 343,
+    "total_with_replies": 9383
+  },
+  "by_headcount": {
+    "calls": 194,
+    "total": 8620,
+    "mean": 44.43,
+    "median": 50.0,
+    "minimum": 4,
+    "maximum": 75,
+    "reply_tokens": 343,
+    "total_with_replies": 8963
+  },
+  "retrieved": {
+    "calls": 194,
+    "total": 8804,
+    "mean": 45.38,
+    "median": 50.0,
+    "minimum": 4,
+    "maximum": 81,
+    "reply_tokens": 343,
+    "total_with_replies": 9147
   }
 }

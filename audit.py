@@ -8,7 +8,7 @@ from pathlib import Path
 from accounting import ROOT
 from baselines.maya_llm import shortlist
 from ctr.score import load_jsonl, load_split, required_approver, review, summarise, view
-from features import encode, observed_ranks
+from features import draft_prompt, encode, observed_ranks
 from retrieval import retrieved_ranks, select
 from predict import preflight, validate
 
@@ -44,7 +44,8 @@ def audit_replies(run, arm, tasks, cards, history, compute, rows, tokenizer):
             require(call["task_id"] == task["task_id"] and not call["retry"], "Mismatched model call")
             forced = len(people) == visible["request"]["headcount"]
             shown = [] if forced and run.startswith("first-shift-") else past[d]
-            prompt, alias = encode(visible, people, shown)
+            build = draft_prompt if run.startswith("first-shift-") else encode
+            prompt, alias = build(visible, people, shown)
             require(hashlib.sha256(prompt.encode()).hexdigest() == call["prompt_sha256"], "Prompt changed")
             measured = call["usage"]
             if tokenizer is not None:
@@ -200,7 +201,7 @@ def audit_dev(tokenizer=None):
     for stage in ("train", "eval"):
         hours = sum(r["gpu_hours"] for r in compute["runs"] if r["stage"] == stage)
         require(abs(compute[stage + "_gpu_hours"] - hours) < 1e-6, f"Check {stage} hours")
-    first, traces = {}, {}
+    first, traces, comparison = {}, {}, {}
     task_ids = [t["task_id"] for t in tasks]
     for name in ("maya", "positions", "retrieved", "first-shift"):
         for arm in ("off", "on", "full"):
@@ -214,8 +215,19 @@ def audit_dev(tokenizer=None):
                 result = audit_replies(run, arm, tasks, cards, history, compute, rows, tokenizer)
                 if name == "first-shift":
                     traces[arm] = result
+                    approved = sum(row["first_pass"] for row in rows)
+                    comparison[arm] = dict(
+                        maya=sum(first["maya-" + arm]), approved=approved,
+                        mean_corrections=summary["mean_correction_rounds"],
+                        first_tokens=result["tokens"],
+                        tokens_per_approval=round(result["tokens"] / approved, 2) if approved else None,
+                    )
             first[run] = [r["first_pass"] for r in rows]
 
+    people_log = ROOT / "runs/first-shift-on/first_pass.jsonl"
+    full_log = ROOT / "runs/first-shift-full/first_pass.jsonl"
+    require(people_log.read_bytes() == full_log.read_bytes(),
+            "Staff prompts or replies changed with sign-off context")
     for arm in ("off", "on", "full"):
         source = "positions" if arm == "off" else "retrieved"
         original = ROOT / "runs" / f"{source}-{arm}" / "first_pass.jsonl"
@@ -230,8 +242,11 @@ def audit_dev(tokenizer=None):
             if len(people) == q["request"]["headcount"]:
                 require(sorted(before["reply"]) == sorted(after["reply"]), "Changed forced team")
                 require(not after["fallback"], "Forced team needed fallback")
+            elif arm == "off" or len(people) <= q["request"]["headcount"] + 1 or q["request"]["headcount"] >= 3:
+                require(before == after, "Uncompressed input or decision changed")
             else:
-                require(before == after, "Changed a decision with alternatives")
+                require(sorted(before["reply"]) == sorted(after["reply"]), "Changed a team with alternatives")
+                require(not after["fallback"], "Compact roster needed a fallback")
     groups = defaultdict(Counter)
     headcounts = Counter()
     for i, t in enumerate(tasks):
@@ -250,8 +265,11 @@ def audit_dev(tokenizer=None):
     require(sum(headcounts.values()) == traces["full"]["calls"], "Missing full-context calls")
     require(round(tokens / groups["all"]["entry_first_pass"], 4) == compute["tokens_per_plan"],
             "Check token count per approved plan")
+    require(round(tokens / traces["full"]["calls"], 4) == compute["tokens_per_model_call"],
+            "Check token count per model call")
     return {"full_context": groups, "model_calls_by_vacancies": headcounts, "traces": traces,
-            "pilot": audit_studies(), "without_adapter": audit_base(tasks, cards, first)}
+            "context_comparison": comparison, "pilot": audit_studies(),
+            "without_adapter": audit_base(tasks, cards, first)}
 
 
 def audit_log(tasks, cards, history, rows, log):
@@ -269,7 +287,7 @@ def audit_log(tasks, cards, history, rows, log):
                 "Missing, out-of-order or repeated model call")
         forced = len(people) == task["request"]["headcount"]
         past = [] if forced else retrieved_ranks(history[d][:12], card)
-        prompt, aliases = encode(task, people, past)
+        prompt, aliases = draft_prompt(task, people, past)
         require(call["prompt_sha256"] == hashlib.sha256(prompt.encode()).hexdigest(), "Prompt mismatch")
         reverse = {v: k for k, v in aliases.items()}
         k = task["request"]["headcount"]

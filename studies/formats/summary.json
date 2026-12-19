@@ -1,0 +1,274 @@
+{
+  "formats-pilot": {
+    "choice original": {
+      "cases": 214,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 12611,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice flat": {
+      "cases": 214,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 11813,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice nodiv": {
+      "cases": 214,
+      "miss": 10,
+      "invalid": 0,
+      "tokens": 11541,
+      "fixed": 0,
+      "lost": 10
+    },
+    "choice flatnodiv": {
+      "cases": 214,
+      "miss": 65,
+      "invalid": 2,
+      "tokens": 10743,
+      "fixed": 0,
+      "lost": 65
+    },
+    "choice dense": {
+      "cases": 214,
+      "miss": 173,
+      "invalid": 170,
+      "tokens": 10352,
+      "fixed": 0,
+      "lost": 173
+    },
+    "choice tail1": {
+      "cases": 214,
+      "miss": 69,
+      "invalid": 66,
+      "tokens": 10907,
+      "fixed": 0,
+      "lost": 69
+    },
+    "choice tail2": {
+      "cases": 214,
+      "miss": 14,
+      "invalid": 12,
+      "tokens": 11431,
+      "fixed": 0,
+      "lost": 14
+    },
+    "choice tail3": {
+      "cases": 214,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 11940,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice flat3": {
+      "cases": 214,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 11142,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice end": {
+      "cases": 214,
+      "miss": 1,
+      "invalid": 0,
+      "tokens": 12397,
+      "fixed": 0,
+      "lost": 1
+    },
+    "forced original": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 924,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced first": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 280,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced first2": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 441,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced first3": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 602,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced first4": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 763,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced list": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 280,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced two lists": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 441,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced unique": {
+      "cases": 42,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 441,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice headcount": {
+      "cases": 214,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 11312,
+      "fixed": 0,
+      "lost": 0
+    }
+  },
+  "formats-rotations": {
+    "choice original": {
+      "cases": 1712,
+      "miss": 2,
+      "invalid": 0,
+      "tokens": 101194,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice flat": {
+      "cases": 1712,
+      "miss": 18,
+      "invalid": 0,
+      "tokens": 94812,
+      "fixed": 2,
+      "lost": 18
+    },
+    "choice tail3": {
+      "cases": 1712,
+      "miss": 2,
+      "invalid": 0,
+      "tokens": 95826,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice flat3": {
+      "cases": 1712,
+      "miss": 19,
+      "invalid": 0,
+      "tokens": 89444,
+      "fixed": 2,
+      "lost": 19
+    },
+    "choice headcount": {
+      "cases": 1712,
+      "miss": 2,
+      "invalid": 0,
+      "tokens": 90802,
+      "fixed": 0,
+      "lost": 0
+    }
+  },
+  "formats-shuffle": {
+    "choice original": {
+      "cases": 1712,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 101012,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice tail3": {
+      "cases": 1712,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 95641,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced original": {
+      "cases": 336,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 7392,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced first": {
+      "cases": 336,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 2240,
+      "fixed": 0,
+      "lost": 0
+    },
+    "forced list": {
+      "cases": 336,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 2240,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice headcount": {
+      "cases": 1712,
+      "miss": 0,
+      "invalid": 0,
+      "tokens": 90706,
+      "fixed": 0,
+      "lost": 0
+    }
+  },
+  "formats-rotation-check": {
+    "choice original": {
+      "cases": 13696,
+      "miss": 23,
+      "invalid": 0,
+      "tokens": 809146,
+      "fixed": 0,
+      "lost": 0
+    },
+    "choice tail3": {
+      "cases": 13696,
+      "miss": 21,
+      "invalid": 0,
+      "tokens": 766202,
+      "fixed": 4,
+      "lost": 2
+    },
+    "choice headcount": {
+      "cases": 13696,
+      "miss": 18,
+      "invalid": 0,
+      "tokens": 726010,
+      "fixed": 6,
+      "lost": 3
+    }
+  }
+}

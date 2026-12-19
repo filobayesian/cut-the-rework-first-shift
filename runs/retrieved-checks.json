@@ -1,58 +1,58 @@
 {
   "base": {
     "tasks": 240,
-    "right_first_time": 0.475,
-    "unresolved": 126,
+    "right_first_time": 0.4875,
+    "unresolved": 123,
     "escalation_cases_first_time": 1.0,
     "history": 12,
     "approved": {
-      "civilian": 88,
+      "civilian": 91,
       "defence": 26
     },
-    "fallbacks": 177,
-    "first_tokens": 10505,
+    "fallbacks": 168,
+    "first_tokens": 9147,
     "first_calls": 194
   },
   "history-0": {
     "tasks": 240,
-    "right_first_time": 0.5667,
-    "unresolved": 104,
+    "right_first_time": 0.55,
+    "unresolved": 108,
     "escalation_cases_first_time": 1.0,
     "history": 0,
     "approved": {
-      "civilian": 103,
-      "defence": 33
+      "civilian": 95,
+      "defence": 37
     },
     "fallbacks": 0,
-    "first_tokens": 6917,
+    "first_tokens": 5559,
     "first_calls": 194
   },
   "history-1": {
     "tasks": 240,
-    "right_first_time": 0.7333,
-    "unresolved": 64,
+    "right_first_time": 0.7542,
+    "unresolved": 59,
     "escalation_cases_first_time": 1.0,
     "history": 1,
     "approved": {
-      "civilian": 145,
-      "defence": 31
+      "civilian": 146,
+      "defence": 35
     },
     "fallbacks": 0,
-    "first_tokens": 10197,
+    "first_tokens": 8839,
     "first_calls": 194
   },
   "history-2": {
     "tasks": 240,
-    "right_first_time": 0.9125,
-    "unresolved": 21,
+    "right_first_time": 0.925,
+    "unresolved": 18,
     "escalation_cases_first_time": 1.0,
     "history": 2,
     "approved": {
       "civilian": 168,
-      "defence": 51
+      "defence": 54
     },
     "fallbacks": 0,
-    "first_tokens": 10497,
+    "first_tokens": 9139,
     "first_calls": 194
   },
   "history-3": {
@@ -66,7 +66,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 11297,
+    "first_tokens": 9939,
     "first_calls": 194
   },
   "history-6": {
@@ -80,7 +80,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 10819,
+    "first_tokens": 9461,
     "first_calls": 194
   },
   "perturb": {
@@ -94,7 +94,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 10550,
+    "first_tokens": 9192,
     "first_calls": 194
   },
   "unmerged-fp16": {
@@ -108,7 +108,7 @@
       "defence": 60
     },
     "fallbacks": 0,
-    "first_tokens": 10505,
+    "first_tokens": 9147,
     "first_calls": 194
   }
 }

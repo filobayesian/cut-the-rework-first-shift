@@ -5,7 +5,6 @@ import json
 import unittest
 from unittest.mock import patch
 
-from accounting import ROOT
 from baselines.maya_llm import shortlist
 from ctr.score import view
 from features import observed_ranks
@@ -15,9 +14,9 @@ from sparse_study import ARCHIVE, Responses, choose, show, trial_data
 
 class SparseStudyTest(unittest.TestCase):
     def test_history_curve_changes(self):
-        """Explain every difference in the two first-N comparisons using saved replies."""
+        """Explain the original rank repetition comparison before later formatting changes."""
         before = json.loads((ARCHIVE / "prefix-before.json").read_text())
-        after = json.loads((ROOT / "runs/retrieved-checks.json").read_text())
+        after = json.loads((ARCHIVE / "prefix-after.json").read_text())
         _, tasks, cards, past, desks = trial_data("dev")
         replies = Responses(ARCHIVE / "dev.jsonl.gz")
         self.assertEqual(before.keys(), after.keys())

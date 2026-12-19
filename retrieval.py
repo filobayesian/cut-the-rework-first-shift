@@ -4,7 +4,7 @@ from collections import Counter
 from itertools import combinations
 
 from baselines.maya_llm import shortlist
-from features import columns, observed_ranks
+from features import columns, has_ranking_data, observed_ranks
 
 
 def contrast(item, card):
@@ -51,17 +51,6 @@ def select(history, card, limit=6):
         selected.append(best)
         remaining.remove(best)
     return [history[i] for i in sorted(selected)]
-
-
-def has_ranking_data(history):
-    """Missing people context makes Maya use HR hours and constant fit."""
-    for item in history:
-        people = (item.get("maya") or {}).get("people") or {}
-        for person in item["roster"]:
-            fields = people.get(person["person_id"]) or {}
-            if fields.get("confirmed_hours") is None or fields.get("task_fit") is None:
-                return False
-    return True
 
 
 def prompt_history(history, card):

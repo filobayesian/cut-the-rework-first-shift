@@ -12,7 +12,7 @@ from accounting import ROOT, record
 from baselines.maya_llm import shortlist
 from ctr.score import load_split, view
 from drafter import complete
-from features import encode
+from features import draft_prompt
 from retrieval import retrieved_ranks
 from local_server import serve
 
@@ -39,7 +39,7 @@ def compare(extra):
                     continue
                 replies = {}
                 for donor, observations in past.items():
-                    prompt, alias = encode(task, people, observations)
+                    prompt, alias = draft_prompt(task, people, observations)
                     decoded, usage = complete(prompt, k)
                     valid = len(decoded) == len(set(decoded)) == k and set(decoded) <= set(alias.values())
                     rec["calls"] += 1

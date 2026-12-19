@@ -39,8 +39,33 @@ def observed_ranks(history, card):
     return past
 
 
-def encode(task, people, past, *, rng=None):
-    """No headcount is needed to build the prompt. All staff appear on every row."""
+def has_ranking_data(history):
+    """Missing people context makes Maya use HR hours and constant fit."""
+    for item in history:
+        people = (item.get("maya") or {}).get("people") or {}
+        for person in item["roster"]:
+            fields = people.get(person["person_id"]) or {}
+            if fields.get("confirmed_hours") is None or fields.get("task_fit") is None:
+                return False
+    return True
+
+
+def draft_prompt(task, people, past):
+    """Construct the actual completion prompt, preserving every eligible ID."""
+    k = task["request"]["headcount"]
+    if len(people) == k and k <= 3:
+        # All orderings contain the same compulsory set. One call supplies every ID.
+        ids = sorted(p["person_id"] for p in people)
+        alias = dict(zip(ids, ascii_uppercase))
+        return " : " + " ".join(alias.values()) + "\n>", alias
+    # Keep training-time spacing on longer choices and incomplete ranking data.
+    # Joining the suffix sometimes changed the third ID in the transfer study.
+    pack = k <= 2 and len(people) > k + 1 and has_ranking_data([task])
+    return encode(task, people, past, keep_first=k if pack else None)
+
+
+def encode(task, people, past, *, rng=None, keep_first=None):
+    """Show every eligible person. Spacing can mark the requested headcount."""
     ids = sorted(p["person_id"] for p in people)
     past = list(past)
     if rng is not None:
@@ -50,7 +75,11 @@ def encode(task, people, past, *, rng=None):
     rows = []
     for i, order in enumerate(columns(task, people)):
         observed = " ".join(item[i] for item in past)
-        rows.append(observed + " : " + " ".join(alias[pid] for pid in order))
+        names = [alias[pid] for pid in order]
+        if keep_first is not None and len(names) > keep_first + 1:
+            # Each ID is one uppercase letter. Joining the suffix is reversible.
+            names[keep_first:] = ["".join(names[keep_first:])]
+        rows.append(observed + " : " + " ".join(names))
     if rng is not None:
         rng.shuffle(rows)
     return "\n".join(rows) + "\n>", alias

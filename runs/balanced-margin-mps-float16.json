@@ -2,10 +2,10 @@
   "first-shift-full": {
     "calls": 194,
     "steps": 343,
-    "changed_first_token_at_prefix": 2,
+    "changed_first_token_at_prefix": 0,
     "outside_tied_or_ahead": 0,
-    "below_half": 1,
-    "minimum": 0.48438,
+    "below_half": 2,
+    "minimum": 0.17188,
     "median": 3.79688
   },
   "retrieved-full": {
