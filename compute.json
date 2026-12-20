@@ -4162,8 +4162,28 @@
       },
       "seconds": 0.2173,
       "gpu_hours": 0.0
+    },
+    {
+      "stage": "eval",
+      "run": "hidden",
+      "gpu": "Apple M4 Pro",
+      "start": "2026-12-20T12:04:03.388807+00:00",
+      "completed": true,
+      "history": 12,
+      "selected_cap": 6,
+      "retrieval": "balanced",
+      "forced_history": 0,
+      "tasks": 300,
+      "calls": 242,
+      "first_calls": 242,
+      "fallbacks": 0,
+      "first_tokens": 11952,
+      "all_tokens": 11952,
+      "seconds": 9.8922,
+      "gpu_hours": 0.0027478333333333335
     }
   ],
+  "hidden_tokens_per_task": 39.84,
   "train_gpu_hours": 0.1536021,
-  "eval_gpu_hours": 5.5573628
+  "eval_gpu_hours": 5.5601106
 }
