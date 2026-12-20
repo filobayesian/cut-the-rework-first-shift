@@ -12,6 +12,25 @@ After four records it stops when each pair has appeared three times or all its a
 
 One training desk illustrates the limit. Of D032’s twelve past requests, nine were escalations and three needed everyone eligible. All five orderings therefore fit every past approval. On 14 of the next 40 requests, at least two orderings put different teams first. The same missing information affects several choices at once. The [offline test](../test_retrieval.py) counts those disagreements using the visible rosters alone. It does not predict how often a similar desk will appear.
 
+## Counting past disagreements
+
+Run `python3 studies/helper.py` after the standard kit setup. This dev-only control reproduces the prototype’s helper. It counts how often the first people in each ranking would have differed from the approved set of that size. The comparison skips escalations and cases with too few visible staff for a choice. It caps each count at nine, as in the prototype. The lowest count wins. The five rankings are fewer confirmed hours, higher grade, lower hourly rate, longer rest and higher task fit. Ties within a ranking preserve Maya’s order.
+
+The script constructs the helper’s plans from the visible tasks and their histories, then asks the official reviewer for the verdict. It also replays the entry’s saved replies on the original twelve-request pools, checking prompt hashes. With all twelve available the counter has a unique winner for each desk in all three context settings. The counter and entry returned identical plans on all 240 requests in each setting, even where they both failed. See [the comparison](../README.md#how-far-can-a-generic-history-counter-get-on-its-own).
+
+How much can an arbitrary tie rule change the result? The middle column below takes the first tied ranking in the order given above. The next column uses each of the 120 possible priorities, always fixing the same order across all eight desks. Picking a priority after seeing the verdicts would bias the comparison. All rows use full context and take historical records from the beginning of the file.
+
+| Past requests | Desks with one winner | Helper in listed order | Range across priorities | First Shift |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 143 | 111–146 | 132 |
+| 1 | 3 | 186 | 170–229 | 181 |
+| 2 | 5 | 212 | 205–240 | 222 |
+| 3 | 7 | 225 | 224–240 | 227 |
+| 6 | 8 | 240 | 240–240 | 240 |
+| 12 | 8 | 240 | 240–240 | 240 |
+
+With no examples, the first priority always chooses by confirmed hours. At three examples only one desk has a tie, yet the tie rule can move 16 approvals. The [entry’s scores](../runs/retrieved-checks.json) fall within the range in every row. No tie rule or count from this diagnostic enters the submitted drafter.
+
 ## Why the pilot matters
 
 The released adapter learned from all 36 training desks. The **pilot** in [pilot/](pilot/) learned from 28 of those desks. The other eight cover the five preferences in the guide. The [pilot record](../runs/pilot.json) identifies the weights and desks. Only the adapter under [../adapter/](../adapter/) is used for the entry.

@@ -29,7 +29,25 @@ A training example from Marbury Ward illustrates the task. Maya would send the p
 
 ## What did training add?
 
+Two comparisons answer different questions. **Maya is the only tool in the entry that suggests a team.** The selector compares past rosters to decide which examples to show. It never scores anyone against past approvals. When Qwen gives a usable reply, the drafter accepts any eligible set of the requested size.
+
 The [untuned model](runs/base-first-pass.jsonl) received exactly the same 194 prompts and output limits as the [trained one](runs/first-shift-full/first_pass.jsonl). Of its 26 usable replies, 11 passed. Maya replaced 168 replies and 60 of those substitutions passed. Both systems escalated the same 46 requests before inference. This accounts for all 117 untuned approvals. Untuned Qwen gained seven approvals over Maya and lost one. All 194 replies with the adapter were valid and correct. The [offline audit](audit.py) checks the matched inputs and counts these outcomes.
+
+### How far can a generic history counter get on its own?
+
+The [first prototype](https://github.com/filobayesian/cut-the-rework-first-shift/blob/67a8f53ff562221d50bfd8871e64e3942de798ad/features.py) counted how often each of the five orderings disagreed with earlier approved teams. It gave the model those counts and five proposed teams. With its own adapter it passed 240/240 at 4,192 tokens (17.47 per approval). The model could achieve that score just by copying the team beside the zero. On every dev desk a single ordering had zero disagreements with the full history.
+
+For the [standalone comparison](studies/helper.py), I took the ordering with the fewest disagreements and used its top staff directly, keeping Maya’s eligibility checks and sign-off. The count helper alone needs no model calls. It is a dev control. The submitted drafter uses neither the counts nor the proposed teams.
+
+| First-pass approvals on 240 dev requests | Maya | Count helper alone | First Shift | Identical plans from helper and entry |
+|---|---:|---:|---:|---:|
+| HR only | 74 | 146 | 146 | 240 |
+| People | 102 | 214 | 214 | 240 |
+| People and approver | 111 | 240 | 240 | 240 |
+
+**Fine-tuning added 123 approvals over untuned Qwen with the same input. First Shift gained zero over the standalone counter.** With only the four or five examples selected for each full-context desk, the counter still matched every plan. This benchmark therefore shows that a trained model can recover the same choices from ranks. A fixed algorithm also suffices on these desks.
+
+With fewer examples the answer can depend on the tie rule. The [study](studies/README.md#counting-past-disagreements) reports all 120 fixed priority orders. The counter is never imported by the drafter. No hidden data enters this comparison.
 
 ## Which history does the model read?
 
@@ -74,6 +92,7 @@ unzip -oq kit/kit.zip -d kit
 export PYTHONPATH="$PWD:$PWD/kit"
 python3 -m unittest -v
 python3 audit.py
+python3 studies/helper.py
 python3 stress.py
 python3 sparse_study.py
 python3 studies/formats/replay.py

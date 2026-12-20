@@ -4032,6 +4032,136 @@
       "archive_sha256": "53396af835869978fc68710cccae171681aa83b767f7f3884d9aabceddc53f91",
       "seconds": 354.2554,
       "gpu_hours": 0.09840427777777778
+    },
+    {
+      "stage": "eval",
+      "run": "helper-top-pick-dev",
+      "gpu": "none",
+      "start": "2026-12-20T10:43:24.094420+00:00",
+      "completed": true,
+      "calls": 0,
+      "first_tokens": 0,
+      "split": "dev",
+      "history": 12,
+      "source_sha256": "df05508d8bb70f2a4c2fdd34d38c92bc36ceea767c8e513a5c2e779089730d5b",
+      "description": "Offline comparison of the discarded counter with saved first passes. No training or generation.",
+      "results": {
+        "tasks": 240,
+        "desks": 8,
+        "all_twelve": {
+          "off": {
+            "approvals": 146,
+            "defence_approvals": 42,
+            "choices": 165,
+            "choice_approvals": 88,
+            "desks_with_one_best_order": 8,
+            "range_over_fixed_tie_priorities": [
+              146,
+              146
+            ],
+            "entry_approvals": 146,
+            "identical_plans": 240
+          },
+          "on": {
+            "approvals": 214,
+            "defence_approvals": 54,
+            "choices": 164,
+            "choice_approvals": 142,
+            "desks_with_one_best_order": 8,
+            "range_over_fixed_tie_priorities": [
+              214,
+              214
+            ],
+            "entry_approvals": 214,
+            "identical_plans": 240
+          },
+          "full": {
+            "approvals": 240,
+            "defence_approvals": 60,
+            "choices": 164,
+            "choice_approvals": 164,
+            "desks_with_one_best_order": 8,
+            "range_over_fixed_tie_priorities": [
+              240,
+              240
+            ],
+            "entry_approvals": 240,
+            "identical_plans": 240
+          }
+        },
+        "selected_full": {
+          "approvals": 240,
+          "defence_approvals": 60,
+          "choices": 164,
+          "choice_approvals": 164,
+          "desks_with_one_best_order": 8,
+          "range_over_fixed_tie_priorities": [
+            240,
+            240
+          ],
+          "entry_approvals": 240,
+          "identical_plans": 240
+        },
+        "shorter_full": {
+          "0": {
+            "approvals": 143,
+            "defence_approvals": 48,
+            "choices": 164,
+            "choice_approvals": 67,
+            "desks_with_one_best_order": 0,
+            "range_over_fixed_tie_priorities": [
+              111,
+              146
+            ]
+          },
+          "1": {
+            "approvals": 186,
+            "defence_approvals": 47,
+            "choices": 164,
+            "choice_approvals": 110,
+            "desks_with_one_best_order": 3,
+            "range_over_fixed_tie_priorities": [
+              170,
+              229
+            ]
+          },
+          "2": {
+            "approvals": 212,
+            "defence_approvals": 47,
+            "choices": 164,
+            "choice_approvals": 136,
+            "desks_with_one_best_order": 5,
+            "range_over_fixed_tie_priorities": [
+              205,
+              240
+            ]
+          },
+          "3": {
+            "approvals": 225,
+            "defence_approvals": 60,
+            "choices": 164,
+            "choice_approvals": 149,
+            "desks_with_one_best_order": 7,
+            "range_over_fixed_tie_priorities": [
+              224,
+              240
+            ]
+          },
+          "6": {
+            "approvals": 240,
+            "defence_approvals": 60,
+            "choices": 164,
+            "choice_approvals": 164,
+            "desks_with_one_best_order": 8,
+            "range_over_fixed_tie_priorities": [
+              240,
+              240
+            ]
+          }
+        }
+      },
+      "seconds": 0.2173,
+      "gpu_hours": 0.0
     }
   ],
   "train_gpu_hours": 0.1536021,
